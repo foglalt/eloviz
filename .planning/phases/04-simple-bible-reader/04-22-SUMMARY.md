@@ -4,4 +4,4 @@ A v8 kivonat a „Megjegyzések” végszakaszt csak akkor alakítja lábjegyzet
 
 A kérdőjel után azonos sorban álló aláhúzásjelek is kimaradnak a webes olvasóból. A mondatba ágyazott kitöltős feladatok megmaradnak. A „Mi történik a földön?” eredeti PDF-jéből újragenerált cikk egy lábjegyzetet kapcsol a Példabeszédek 23:7-hez.
 
-A javítás a `main` ágról készül. A célzott átvezetés kizárólag a 7. lecke már publikált dokumentumának HTML-alapjául szolgáló cikkadatot érinti.
+A javítás 2026. november 23-án került élesbe a `main` ág `3e23fb3` commitjából. A célzott átvezetés kizárólag a 7. lecke már publikált dokumentumának HTML-alapjául szolgáló cikkadatot érintette. Az idővonalas ág helyi maradt.

@@ -5,17 +5,18 @@
 **Current Phase Name:** Simple Bible Reader
 **Current Plan:** 04-22
 **Total Plans in Phase:** 21
-**Status:** A lábjegyzetek helyi ellenőrzése sikeres
+**Status:** A lábjegyzetek élesben ellenőrizve
 **Progress:** 100% (21/21 plans complete)
 **Last Activity:** 2026-11-23
-**Last Activity Description:** A 7. lecke v8 kivonata ellenőrizve
-**Paused At:** Éles kiadás és a 7. lecke célzott átvezetése
+**Last Activity Description:** A 7. lecke v8 olvasói változata kiadva
+**Paused At:** Következő termékfeladat
 
 ## Latest Implementation
 
 - **04-22 · PDF-lábjegyzetek** — egy vagy több csillaggal jelölt végjegyzetek az
   olvasóban információs gombon. Kérdésvégi válaszvonalak kihagyása, a 7. lecke
   pontos PDF-azonossága és nyers kivonata ellenőrizve. 144 teszt, lint és build.
+  Éles `3e23fb3`, mobil kattintás és asztali billentyűzetes ellenőrzés sikeres.
   Lásd `phases/04-simple-bible-reader/04-22-SUMMARY.md`.
 - **04-20 · PDF-cím és üres válaszvonalak** — éles kiadás `f91dc55`.
   Lásd `phases/04-simple-bible-reader/04-20-VERIFICATION.md`.
@@ -177,5 +178,5 @@
 ## Session
 
 **Last Date:** 2026-11-23T13:21:27+01:00
-**Stopped At:** Verification completed
+**Stopped At:** A 7. lecke élesben ellenőrizve
 **Resume File:** None
