@@ -2,7 +2,8 @@
 
 import { useState, type ReactNode } from "react";
 
-export function BibleReaderLayout({ navigation, children, hasConnectedStudies }: {
+export function BibleReaderLayout({ heading, navigation, children, hasConnectedStudies }: {
+  heading: ReactNode;
   navigation: ReactNode;
   children: ReactNode;
   hasConnectedStudies: boolean;
@@ -11,15 +12,15 @@ export function BibleReaderLayout({ navigation, children, hasConnectedStudies }:
 
   return (
     <div className="bible-reader-grid" data-studies-visible={showStudies}>
-      <aside className="bible-reader-navigation">
+      {heading}
+      <aside className="bible-reader-navigation" aria-label="Olvasóeszközök">
         {navigation}
-        <div className="bible-study-toggle">
-          <button type="button" aria-expanded={showStudies} aria-controls="bible-verses" onClick={() => setShowStudies((visible) => !visible)}>
+        {hasConnectedStudies && (
+          <button className="bible-tool bible-study-toggle" type="button" aria-label="Kapcsolódó tanulmányok" aria-pressed={showStudies} aria-controls="bible-verses" onClick={() => setShowStudies((visible) => !visible)}>
             <span aria-hidden="true">{showStudies ? "−" : "+"}</span>
-            {showStudies ? "Kapcsolódó tanulmányok elrejtése" : "Kapcsolódó tanulmányok megjelenítése"}
+            <span className="bible-study-toggle__label"><span>Kapcsolódó </span>tanulmányok</span>
           </button>
-          {showStudies && !hasConnectedStudies ? <p>Ehhez a fejezethez még nincs kapcsolódó tanulmány.</p> : null}
-        </div>
+        )}
       </aside>
       {children}
     </div>

@@ -3,15 +3,21 @@
 **Project:** Élő Víz
 **Current Phase:** 04
 **Current Phase Name:** Simple Bible Reader
-**Current Plan:** 04-23
-**Total Plans in Phase:** 22
-**Status:** Költségcsökkentés élesben ellenőrizve
-**Progress:** 100% (22/22 plans complete)
+**Current Plan:** 04-24
+**Total Plans in Phase:** 23
+**Status:** Complete
+**Progress:** 100% (23/23 plans complete)
 **Last Activity:** 2026-12-06
-**Last Activity Description:** Neon méretezés és gyorsítótárazás élesben ellenőrizve
+**Last Activity Description:** Elkészült az olvashatóbb Biblia-fejezet és igeablak
 **Paused At:** Következő termékfeladat
 
 ## Latest Implementation
+- **04-24 · Olvashatóbb Biblia és igeablak** — tömörebb könyvtár és fejezetválasztó,
+  19,2–22,08 px-es Biblia-szöveg, telefonon teljes képernyős és külön görgethető
+  igeablak, asztalon szélesebb Biblia-oldalsáv. 145 teszt, lint, build és mobil/
+  asztali böngésző ellenőrzés sikeres.
+  Lásd `phases/04-simple-bible-reader/04-24-SUMMARY.md`.
+
 
 - **04-23 · Neon futtatási költség** — az éles végpont 0,25–0,5 CU és
   300 mp automatikus alvás. Ellenőrzött csomagolt Károli-szöveg, publikáláskor
@@ -183,6 +189,6 @@
 
 ## Session
 
-**Last Date:** 2026-12-06T17:49:37+01:00
-**Stopped At:** Költségcsökkentés élesben ellenőrizve
+**Last Date:** 2026-12-06T18:26:36+01:00
+**Stopped At:** Befejezett 04-24
 **Resume File:** None

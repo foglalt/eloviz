@@ -38,14 +38,13 @@ export function StudyBibleWorkspace({ children }: { children: ReactNode }) {
 
   function closeReader() {
     const scrollY = window.scrollY;
+    const mobile = window.matchMedia("(max-width: 820px)").matches;
     setReaderOpen(false);
-    if (!window.matchMedia("(max-width: 820px)").matches) {
-      requestAnimationFrame(() => {
-        const target = opener.current?.isConnected ? opener.current : document.querySelector<HTMLElement>(".study-bible-open");
-        target?.focus({ preventScroll: true });
-        window.scrollTo(0, scrollY);
-      });
-    }
+    requestAnimationFrame(() => {
+      const target = opener.current?.isConnected ? opener.current : document.querySelector<HTMLElement>(mobile ? ".study-bible-launcher" : ".study-bible-open");
+      target?.focus({ preventScroll: true });
+      if (!mobile) window.scrollTo(0, scrollY);
+    });
   }
 
   async function load(selection: Selection, origin?: HTMLElement) {
@@ -106,6 +105,7 @@ function sizeDesktopReader(reader: HTMLElement) {
     frame = requestAnimationFrame(update);
   };
   update();
+  reader.querySelector<HTMLElement>(".study-bible-text")?.focus({ preventScroll: true });
   const observer = new ResizeObserver(schedule);
   observer.observe(reader);
   window.addEventListener("scroll", schedule, { passive: true });
@@ -120,32 +120,47 @@ function sizeDesktopReader(reader: HTMLElement) {
 
 function ReaderPanel({ references, onClose, modal = false }: { references: Reference[]; onClose: () => void; modal?: boolean }) {
   const { data, status, error, query, setQuery, load, retry } = useReader();
+  const searchRef = useRef<HTMLDetailsElement>(null);
   const versesRef = useRef<HTMLDivElement>(null);
+  const titleId = modal ? "study-bible-modal-title" : "study-bible-title";
+  const queryId = modal ? "bible-modal-query" : "bible-sidebar-query";
   useEffect(() => {
-    const container = versesRef.current;
-    const target = data && container?.querySelector<HTMLElement>(`[data-osis="${data.selectedStart}"]`);
-    if (container && target) {
-      container.scrollTop = target.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop - 16;
-    }
+    if (data && versesRef.current) versesRef.current.scrollTop = 0;
   }, [data]);
   const selectedKey = data ? `${data.selectedStart}-${data.selectedEnd}` : "";
+  const showSelection = data?.chapters.some((chapter) => chapter.verses.some((verse) => !verse.selected));
+  const previous = data?.previous;
+  const next = data?.next;
+
+  function read(selection: Selection) {
+    if (searchRef.current) searchRef.current.open = false;
+    versesRef.current?.focus({ preventScroll: true });
+    load(selection);
+  }
 
   return <div className="study-bible-panel">
-    <header className="study-bible-panel__header"><div><h2 id={modal ? "study-bible-modal-title" : "study-bible-title"}>Biblia</h2><p>Károli 1908</p></div>
+    <header className="study-bible-panel__header">
+      <div className="study-bible-panel__title">
+        <h2 id={titleId} aria-live="polite">{data?.label ?? "Biblia"}</h2>
+        <p>{data?.translation ?? "Károli 1908"}</p>
+      </div>
       <button type="button" className="study-bible-close" aria-label="Biblia bezárása" onClick={onClose}>×</button>
     </header>
-    <div className="study-bible-controls">
-      <form onSubmit={(event) => { event.preventDefault(); load({ query }); }}>
-        <label htmlFor={modal ? "bible-modal-query" : "bible-sidebar-query"}>Igeszakasz</label>
-        <div><input id={modal ? "bible-modal-query" : "bible-sidebar-query"} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Pl. Jn 3:16 vagy Jn 3" maxLength={100} required />
-          <button type="submit" disabled={status === "loading"}>Megnyitás</button></div>
-      </form>
-      {references.length ? <label>A tanulmány igeszakaszai<select value={references.some((reference) => `${reference.osisStart}-${reference.osisEnd}` === selectedKey) ? selectedKey : ""}
-        onChange={(event) => { const reference = references.find((item) => `${item.osisStart}-${item.osisEnd}` === event.target.value); if (reference) load(reference); }}>
-        <option value="">Válassz egy igeszakaszt</option>
-        {references.map((reference) => <option key={`${reference.osisStart}-${reference.osisEnd}`} value={`${reference.osisStart}-${reference.osisEnd}`}>{reference.label}</option>)}
-      </select></label> : null}
-    </div>
+    <details className="study-bible-search" ref={searchRef} open={status === "idle"}>
+      <summary className="bible-tool">Ugrás igehelyhez</summary>
+      <div className="study-bible-controls">
+        <form onSubmit={(event) => { event.preventDefault(); if (query.trim()) read({ query }); }}>
+          <label htmlFor={queryId}>Igehely</label>
+          <div><input id={queryId} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Pl. Jn 3:16 vagy Jn 3" maxLength={100} required />
+            <button type="submit" className="bible-tool" disabled={status === "loading"}>Ugrás</button></div>
+        </form>
+        {references.length ? <label>A tanulmány igehelyei<select value={references.some((reference) => `${reference.osisStart}-${reference.osisEnd}` === selectedKey) ? selectedKey : ""}
+          onChange={(event) => { const reference = references.find((item) => `${item.osisStart}-${item.osisEnd}` === event.target.value); if (reference) read(reference); }}>
+          <option value="">Válassz egy igeszakaszt</option>
+          {references.map((reference) => <option key={`${reference.osisStart}-${reference.osisEnd}`} value={`${reference.osisStart}-${reference.osisEnd}`}>{reference.label}</option>)}
+        </select></label> : null}
+      </div>
+    </details>
     <div className="study-bible-text" ref={versesRef} role="region" aria-label="Biblia szövege" tabIndex={0} aria-busy={status === "loading"}
       onKeyDown={(event) => {
         if (event.target !== event.currentTarget) return;
@@ -154,23 +169,25 @@ function ReaderPanel({ references, onClose, modal = false }: { references: Refer
         if (event.key in steps) { event.preventDefault(); container.scrollTop += steps[event.key]; }
         else if (event.key === "Home" || event.key === "End") { event.preventDefault(); container.scrollTop = event.key === "Home" ? 0 : container.scrollHeight; }
       }}>
-      {status === "idle" ? <p className="study-bible-help">Kattints a tanulmány egyik igeszakaszára, vagy keress meg egy verset a Bibliában.</p> : null}
       {status === "loading" ? <p role="status">Igeszakasz betöltése…</p> : null}
       {status === "error" ? <div><p role="alert">{error}</p><button type="button" className="text-link" onClick={retry}>Újrapróbálás</button></div> : null}
-      {data ? <><p className="study-bible-selection" role="status">{data.label}</p>
-        {data.chapters.map((chapter) => <section key={chapter.number}><h3>{chapter.label}</h3><ol className="study-bible-verses">
-          {chapter.verses.map((verse) => <li key={verse.osis} data-osis={verse.osis} data-selected={verse.selected}>
+      {data ? <>{data.chapters.map((chapter) => <section key={chapter.number}>
+        {data.chapters.length > 1 ? <h3>{chapter.label}</h3> : null}
+        <ol className="study-bible-verses">
+          {chapter.verses.filter((verse) => verse.selected).map((verse) => <li key={verse.osis} value={verse.number} data-osis={verse.osis} data-selected={showSelection}>
             <span className="study-bible-verse-number">{verse.number}</span><p>{verse.text}</p>
           </li>)}
-        </ol></section>)}</> : null}
+        </ol>
+      </section>)}
+        <details className="bible-source study-bible-source"><summary>Szövegforrás</summary>
+          <p>{data.attribution} <a href={data.sourceUrl} target="_blank" rel="noopener">Forrás</a></p>
+        </details>
+      </> : null}
     </div>
     {data ? <footer className="study-bible-footer">
-      <nav aria-label="Fejezetek a tanulmány mellett">
-        {data.previous ? <button type="button" onClick={() => load({ query: data.previous!.query })} aria-label={`Előző fejezet: ${data.previous.label}`}>← {data.previous.label}</button> : <span />}
-        {data.next ? <button type="button" onClick={() => load({ query: data.next!.query })} aria-label={`Következő fejezet: ${data.next.label}`}>{data.next.label} →</button> : <span />}
-      </nav>
-      <a href={data.href} target="_blank" rel="noopener">Megnyitás a teljes Biblia-olvasóban ↗</a>
-      <details><summary>Szövegforrás</summary><p>{data.attribution} <a href={data.sourceUrl} target="_blank" rel="noopener">Forrás</a></p></details>
+      {previous ? <button className="bible-tool" type="button" onClick={() => read({ query: previous.query })} aria-label={`Előző fejezet: ${previous.label}`}>←</button> : <span />}
+      <a className="bible-tool" href={data.href} target="_blank" rel="noopener" aria-label="Teljes fejezet, megnyitás új lapon">Teljes fejezet <span aria-hidden="true">↗</span></a>
+      {next ? <button className="bible-tool" type="button" onClick={() => read({ query: next.query })} aria-label={`Következő fejezet: ${next.label}`}>→</button> : <span />}
     </footer> : null}
   </div>;
 }
@@ -214,10 +231,9 @@ export function StudyBibleReader({ references }: { references: Reference[] }) {
       </li>)}</ul> : null}
     </section> : null}
     {mobile ? <>
-    <button className="study-bible-launcher" type="button" onClick={(event) => openReader(event.currentTarget)} aria-haspopup="dialog">Biblia megnyitása</button>
+    <button className="study-bible-launcher" type="button" onClick={(event) => openReader(event.currentTarget)} aria-haspopup="dialog">Biblia</button>
     <dialog className="study-bible-modal" ref={dialogRef} aria-labelledby="study-bible-modal-title"
-      onCancel={(event) => { event.preventDefault(); closeReader(); }}
-      onClick={(event) => { const rect = event.currentTarget.getBoundingClientRect(); if (event.target === event.currentTarget && (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom)) closeReader(); }}>
+      onCancel={(event) => { event.preventDefault(); closeReader(); }}>
       <ReaderPanel references={references} onClose={closeReader} modal />
     </dialog>
   </> : readerOpen ? <section ref={sizeDesktopReader} className="detail-sidebar__section study-detail__references study-bible-reader" aria-labelledby="study-bible-title"
