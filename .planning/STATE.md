@@ -5,11 +5,11 @@
 **Current Phase Name:** Simple Bible Reader
 **Current Plan:** 04-23
 **Total Plans in Phase:** 22
-**Status:** Költségcsökkentés működése ellenőrizve
+**Status:** Költségcsökkentés élesben ellenőrizve
 **Progress:** 100% (22/22 plans complete)
 **Last Activity:** 2026-12-06
-**Last Activity Description:** Egyező Biblia-csomag és publikációs cache ellenőrizve
-**Paused At:** Éles kiadás ellenőrzése
+**Last Activity Description:** Neon méretezés és gyorsítótárazás élesben ellenőrizve
+**Paused At:** Következő termékfeladat
 
 ## Latest Implementation
 
@@ -17,6 +17,7 @@
   300 mp automatikus alvás. Ellenőrzött csomagolt Károli-szöveg, publikáláskor
   frissülő tartalomcache, szünetelő adatbázisos mérés. Ismételt olvasás
   nulla SQL, 145 teszt, sikeres admin-visszavonás és újrapublikálás.
+  Éles `f8c3ff8`, az ismételt Biblia-kérések Vercel HIT-ek.
   Lásd `phases/04-simple-bible-reader/04-23-SUMMARY.md`.
 - **04-22 · PDF-lábjegyzetek** — egy vagy több csillaggal jelölt végjegyzetek az
   olvasóban információs gombon. Kérdésvégi válaszvonalak kihagyása, a 7. lecke
@@ -183,5 +184,5 @@
 ## Session
 
 **Last Date:** 2026-12-06T17:49:37+01:00
-**Stopped At:** Verification completed
+**Stopped At:** Költségcsökkentés élesben ellenőrizve
 **Resume File:** None
