@@ -3,7 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { bibleBookBySlug, bibleBookPath, bibleChapterPath } from "@/lib/bible-core";
-import { listBibleBooks } from "@/lib/bible-repository";
+import { listBibleBooks } from "@/lib/bible-text";
+
+export async function generateStaticParams() {
+  return (await listBibleBooks()).map(({ slug }) => ({ book: slug }));
+}
 
 type Props = { params: Promise<{book:string}> };
 export async function generateMetadata({params}:Props):Promise<Metadata> {

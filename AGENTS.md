@@ -1,3 +1,10 @@
+# Futási költség és adatbázis-használat
+
+- Új vagy módosított útvonalnál számolj a Neon felébresztésével, az adatbázis-lekérdezésekkel és a kiszolgálás fizetős futási idejével. Nézd át a gyakori oldalak, a robotok, az előtöltések és az időzített feladatok forgalmát.
+- A ritkán változó nyilvános tartalom előállított adatból vagy tartós gyorsítótárból jöjjön. Vondd össze az azonos olvasásokat, csak a szükséges mezőket kérd le. A gyorsítótár kulcskészletét a publikált adatok határozzák meg.
+- Publikálás, módosítás és visszavonás után ürítsd az érintett gyorsítótárat. Fiókadatok, jogosultságok és személyes állapot az aktuális kéréshez kötődnek. Nyilvános adatcache-be ilyen adat nem kerülhet.
+- Jelentős optimalizálásnál mérj előtte és utána. Rögzítsd a lekérdezésszámot vagy a cache-találatokat, a válaszidőt és a hozzáférési szabályok ellenőrzését.
+
 # Codex Memory Autopilot Rules
 
 This repository is configured for chat-first, structured-memory execution.

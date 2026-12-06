@@ -1,7 +1,8 @@
 import "server-only";
+import { cache } from "react";
+import { cachePublicContent } from "./public-content-cache";
 import {
   CATALOG_SEARCH_KINDS,
-  CATALOG_SEARCH_LIMIT,
   foldCatalogSearchText,
   normalizeCatalogSearchQuery,
   searchBundledCatalog,
@@ -28,9 +29,7 @@ import type {
 import { getSql } from "./db";
 import {
   attachOtherTopicToUnassignedStudies,
-  createOtherTopic,
   includeOtherTopic,
-  OTHER_TOPIC_SLUG,
 } from "./other-topic";
 import {
   formatOsisReference,
@@ -179,72 +178,43 @@ const unassignedPublicStudyCountQuery = `
       WHERE st.study_id = s.id
     )`;
 
-export async function listPublicTopics({ includeEmpty = false }: { includeEmpty?: boolean } = {}) {
-  const visible = (topics: TopicSummary[]) => includeEmpty ? topics : topics.filter((topic) => (topic.studyCount ?? 0) > 0);
+const loadPublicTopics = cachePublicContent("topics", async () => {
   const sql = getSql();
-  if (!sql) return visible(defaultTopics);
+  if (!sql) return defaultTopics;
+  const [rows, countRows] = await Promise.all([
+    sql.query(`
+      SELECT t.id::text, t.slug, t.title, t.description, t.seo_title, t.seo_description, t.featured, t.sort_order,
+        (SELECT count(*) FROM study_topics st JOIN studies s ON s.id = st.study_id
+          WHERE st.topic_id = t.id AND s.status = 'published' AND s.published_document_id IS NOT NULL) AS study_count,
+        (SELECT count(*) FROM video_topics vt JOIN videos v ON v.id = vt.video_id
+          WHERE vt.topic_id = t.id AND v.status = 'published') AS video_count
+      FROM topics t WHERE t.status = 'published'
+      ORDER BY t.sort_order, t.title`),
+    sql.query(unassignedPublicStudyCountQuery),
+  ]);
+  return includeOtherTopic((rows as Row[]).map(mapTopic), Number(countRows[0]?.count ?? 0));
+});
 
-  try {
-    const [rows, countRows] = await Promise.all([
-      sql.query(`
-        SELECT t.id::text, t.slug, t.title, t.description, t.seo_title, t.seo_description, t.featured, t.sort_order,
-          (SELECT count(*) FROM study_topics st JOIN studies s ON s.id = st.study_id
-            WHERE st.topic_id = t.id AND s.status = 'published' AND s.published_document_id IS NOT NULL) AS study_count,
-          (SELECT count(*) FROM video_topics vt JOIN videos v ON v.id = vt.video_id
-            WHERE vt.topic_id = t.id AND v.status = 'published') AS video_count
-        FROM topics t WHERE t.status = 'published'
-        ORDER BY t.sort_order, t.title`),
-      sql.query(unassignedPublicStudyCountQuery),
-    ]);
-    return visible(includeOtherTopic(
-      (rows as Row[]).map(mapTopic),
-      Number(countRows[0]?.count ?? 0),
-    ));
-  } catch (error) {
-    console.error("Unable to load topics; using bundled content.", error);
-    return visible(defaultTopics);
-  }
-}
-
-export async function listPublicStudies() {
+const loadPublicStudies = cachePublicContent("study-index", async () => {
   const sql = getSql();
   if (!sql) return defaultStudies;
+  const rows = await sql.query(studiesQuery);
+  return attachOtherTopicToUnassignedStudies((rows as Row[]).map(mapStudy));
+});
 
-  try {
-    const rows = await sql.query(studiesQuery);
-    return attachOtherTopicToUnassignedStudies((rows as Row[]).map(mapStudy));
-  } catch (error) {
-    console.error("Unable to load studies; using bundled content.", error);
-    return defaultStudies;
-  }
-}
-
-export async function listPublicVideos() {
+const loadPublicVideos = cachePublicContent("video-index", async () => {
   const sql = getSql();
   if (!sql) return defaultVideos;
+  return (await sql.query(videosQuery) as Row[]).map(mapVideo);
+});
 
-  try {
-    const rows = await sql.query(videosQuery);
-    return (rows as Row[]).map(mapVideo);
-  } catch (error) {
-    console.error("Unable to load videos; using bundled content.", error);
-    return defaultVideos;
-  }
+export async function listPublicTopics({ includeEmpty = false }: { includeEmpty?: boolean } = {}) {
+  const topics = await loadPublicTopics();
+  return includeEmpty ? topics : topics.filter((topic) => (topic.studyCount ?? 0) > 0);
 }
 
-const foldedSqlText = (value: string) =>
-  `translate(lower(${value}), 'áéíóöőúüű', 'aeiooouuu')`;
-
-function mapSearchItem(kind: CatalogSearchItem["kind"], row: Row): CatalogSearchItem {
-  return {
-    id: String(row.id),
-    kind,
-    slug: String(row.slug),
-    title: String(row.title),
-    description: String(row.description),
-    meta: row.meta ? String(row.meta) : null,
-  };
-}
+export const listPublicStudies = loadPublicStudies;
+export const listPublicVideos = loadPublicVideos;
 
 export async function searchPublicCatalog(
   rawQuery: string,
@@ -252,182 +222,42 @@ export async function searchPublicCatalog(
   scriptureFilter: ScriptureReferenceRange | null = null,
 ): Promise<CatalogSearchResults> {
   const query = normalizeCatalogSearchQuery(rawQuery);
-  const foldedQuery = foldCatalogSearchText(query);
-  const hasTextQuery = foldedQuery.length >= 2;
-  const emptyResults = { query, topics: [], studies: [], videos: [], total: 0 };
-
-  if (!hasTextQuery && !scriptureFilter) return emptyResults;
-
-  const sql = getSql();
-  if (!sql) {
-    return searchBundledCatalog(
-      query,
-      defaultTopics,
-      defaultStudies,
-      defaultVideos,
-      selectedKinds,
-      scriptureFilter,
-    );
-  }
-
-  try {
-    const includedKinds = new Set(selectedKinds);
-    const fallbackSearchText = `Egyéb egyeb ${createOtherTopic(0).description}`;
-    const topicSearchText = foldedSqlText("concat_ws(' ', t.title, t.slug, t.description)");
-    const studySearchText = foldedSqlText(
-      "concat_ws(' ', s.title, s.slug, s.summary, COALESCE(topic_data.search_topics, $3))",
-    );
-    const videoSearchText = foldedSqlText(
-      "concat_ws(' ', v.title, v.slug, v.description, v.channel_name, v.speaker, topic_data.search_topics)",
-    );
-
-    // Check the label first; the real readable-study count is loaded below.
-    const otherTopicMatches = hasTextQuery && includedKinds.has("topic") && searchBundledCatalog(
-      query,
-      [createOtherTopic(1)],
-      [],
-      [],
-    ).topics.length > 0;
-    const [topicRows, studyRows, videoRows, unassignedCountRows] = await Promise.all([
-      includedKinds.has("topic") && hasTextQuery ? sql.query(`
-        SELECT t.id::text, t.slug, t.title, t.description,
-          concat(
-            (SELECT count(*) FROM study_topics st JOIN studies s ON s.id = st.study_id
-              WHERE st.topic_id = t.id AND s.status = 'published' AND s.published_document_id IS NOT NULL),
-            ' tanulmány · ',
-            (SELECT count(*) FROM video_topics vt JOIN videos v ON v.id = vt.video_id
-              WHERE vt.topic_id = t.id AND v.status = 'published'),
-            ' videó'
-          ) AS meta
-        FROM topics t
-        WHERE t.status = 'published'
-          AND EXISTS (SELECT 1 FROM study_topics st JOIN studies s ON s.id=st.study_id
-            WHERE st.topic_id=t.id AND s.status='published' AND s.published_document_id IS NOT NULL)
-          AND position($1 in ${topicSearchText}) > 0
-        ORDER BY
-          CASE
-            WHEN ${foldedSqlText("t.title")} = $1 THEN 0
-            WHEN position($1 in ${foldedSqlText("t.title")}) = 1 THEN 1
-            WHEN position($1 in ${foldedSqlText("t.title")}) > 0 THEN 2
-            ELSE 3
-          END,
-          t.sort_order,
-          t.title
-        LIMIT $2
-      `, [foldedQuery, CATALOG_SEARCH_LIMIT]) : Promise.resolve([]),
-      includedKinds.has("study") ? sql.query(`
-        SELECT s.id::text, s.slug, s.title, s.summary AS description,
-          COALESCE(topic_data.topic_names, 'Egyéb') AS meta
-        FROM studies s
-        JOIN study_documents d ON d.id = s.published_document_id
-        LEFT JOIN LATERAL (
-          SELECT
-            string_agg(t.title, ' · ' ORDER BY st.sort_order, t.sort_order, t.title) AS topic_names,
-            string_agg(concat_ws(' ', t.title, t.description), ' ') AS search_topics
-          FROM study_topics st
-          JOIN topics t ON t.id = st.topic_id AND t.status = 'published'
-          WHERE st.study_id = s.id
-        ) topic_data ON true
-        WHERE s.status = 'published'
-          AND ($1 = '' OR position($1 in ${studySearchText}) > 0)
-          AND ($4::text IS NULL OR EXISTS (
-            SELECT 1
-            FROM study_scripture_references r
-            WHERE r.study_id = s.id
-              AND r.document_id = s.published_document_id
-              AND r.book_code = $4
-              AND (
-                r.start_chapter < $7
-                OR (r.start_chapter = $7 AND r.start_verse <= $8)
-              )
-              AND (
-                r.end_chapter > $5
-                OR (r.end_chapter = $5 AND r.end_verse >= $6)
-              )
-          ))
-        ORDER BY
-          CASE
-            WHEN ${foldedSqlText("s.title")} = $1 THEN 0
-            WHEN position($1 in ${foldedSqlText("s.title")}) = 1 THEN 1
-            WHEN position($1 in ${foldedSqlText("s.title")}) > 0 THEN 2
-            ELSE 3
-          END,
-          s.sort_order,
-          s.title
-        LIMIT $2
-      `, [
-        hasTextQuery ? foldedQuery : "",
-        CATALOG_SEARCH_LIMIT,
-        fallbackSearchText,
-        scriptureFilter?.bookCode ?? null,
-        scriptureFilter?.startChapter ?? null,
-        scriptureFilter?.startVerse ?? null,
-        scriptureFilter?.endChapter ?? null,
-        scriptureFilter?.endVerse ?? null,
-      ]) : Promise.resolve([]),
-      includedKinds.has("video") && hasTextQuery ? sql.query(`
-        SELECT v.id::text, v.slug, v.title, v.description,
-          NULLIF(v.speaker, '') AS meta
-        FROM videos v
-        LEFT JOIN LATERAL (
-          SELECT string_agg(concat_ws(' ', t.title, t.description), ' ') AS search_topics
-          FROM video_topics vt
-          JOIN topics t ON t.id = vt.topic_id AND t.status = 'published'
-          WHERE vt.video_id = v.id
-        ) topic_data ON true
-        WHERE v.status = 'published'
-          AND position($1 in ${videoSearchText}) > 0
-        ORDER BY
-          CASE
-            WHEN ${foldedSqlText("v.title")} = $1 THEN 0
-            WHEN position($1 in ${foldedSqlText("v.title")}) = 1 THEN 1
-            WHEN position($1 in ${foldedSqlText("v.title")}) > 0 THEN 2
-            ELSE 3
-          END,
-          v.sort_order,
-          v.title
-        LIMIT $2
-      `, [foldedQuery, CATALOG_SEARCH_LIMIT]) : Promise.resolve([]),
-      otherTopicMatches
-        ? sql.query(unassignedPublicStudyCountQuery)
-        : Promise.resolve([]),
-    ]);
-
-    const otherTopicResults = otherTopicMatches
-      ? searchBundledCatalog(
-          query,
-          [createOtherTopic(Number(unassignedCountRows[0]?.count ?? 0))],
-          [],
-          [],
-        ).topics
-      : [];
-    const topics = [
-      ...otherTopicResults,
-      ...(topicRows as Row[])
-        .map((row) => mapSearchItem("topic", row))
-        .filter((topic) => topic.slug !== OTHER_TOPIC_SLUG),
-    ].slice(0, CATALOG_SEARCH_LIMIT);
-    const studies = (studyRows as Row[]).map((row) => mapSearchItem("study", row));
-    const videos = (videoRows as Row[]).map((row) => mapSearchItem("video", row));
-    return {
-      query,
-      topics,
-      studies,
-      videos,
-      total: topics.length + studies.length + videos.length,
-    };
-  } catch (error) {
-    console.error("Unable to search the catalogue; using bundled content.", error);
-    return searchBundledCatalog(
-      query,
-      defaultTopics,
-      defaultStudies,
-      defaultVideos,
-      selectedKinds,
-      scriptureFilter,
-    );
-  }
+  const hasText = foldCatalogSearchText(query).length >= 2;
+  if (!hasText && !scriptureFilter) return { query, topics: [], studies: [], videos: [], total: 0 };
+  const [topics, studies, videos] = await Promise.all([
+    hasText && selectedKinds.includes("topic") ? listPublicTopics() : [],
+    selectedKinds.includes("study") ? listPublicStudies() : [],
+    hasText && selectedKinds.includes("video") ? listPublicVideos() : [],
+  ]);
+  return searchBundledCatalog(query, topics, studies, videos, selectedKinds, scriptureFilter);
 }
+
+const loadPublicStudyDetails = cachePublicContent("study-details", async (id: string) => {
+  const sql = getSql();
+  if (!sql) return null;
+  const rows = await sql.query(`
+    SELECT d.article_content,
+      ARRAY(SELECT video_id::text FROM study_videos WHERE study_id=s.id ORDER BY sort_order) AS related_videos,
+      ARRAY(SELECT (CASE WHEN study_a_id=s.id THEN study_b_id ELSE study_a_id END)::text
+        FROM study_relations WHERE study_a_id=s.id OR study_b_id=s.id ORDER BY sort_order) AS related_studies
+    FROM studies s JOIN study_documents d ON d.id=s.published_document_id
+    WHERE s.id=$1 AND s.status='published'`, [id]);
+  const row = rows[0];
+  return row ? {
+    article: parseStudyArticle(row.article_content),
+    relatedVideoIds: row.related_videos as string[],
+    relatedStudyIds: row.related_studies as string[],
+  } : null;
+});
+
+const loadPublicVideoRelations = cachePublicContent("video-relations", async (id: string) => {
+  const sql = getSql();
+  if (!sql) return [];
+  const rows = await sql.query(`
+    SELECT r.study_id::text AS id FROM study_videos r
+    JOIN videos v ON v.id=r.video_id WHERE v.id=$1 AND v.status='published' ORDER BY r.sort_order`, [id]);
+  return rows.map((row) => String(row.id));
+});
 
 export async function getTopicBySlug(slug: string): Promise<TopicDetail | null> {
   const [topics, studies, videos] = await Promise.all([listPublicTopics({ includeEmpty: true }), listPublicStudies(), listPublicVideos()]);
@@ -440,48 +270,20 @@ export async function getTopicBySlug(slug: string): Promise<TopicDetail | null> 
   };
 }
 
-export async function getStudyBySlug(slug: string): Promise<StudyDetail | null> {
+export const getStudyBySlug = cache(async (slug: string): Promise<StudyDetail | null> => {
   const [studies, videos] = await Promise.all([listPublicStudies(), listPublicVideos()]);
   const study = studies.find((item) => item.slug === slug);
   if (!study) return null;
 
-  let relatedVideoIds: string[] = [];
-  let relatedStudyIds: string[] = [];
-  let article = getDefaultStudyArticle(study.slug);
-  const sql = getSql();
-  if (sql) {
-    try {
-      const [videoRelationRows, studyRelationRows, articleRows] = await Promise.all([
-        sql.query("SELECT video_id::text AS id FROM study_videos WHERE study_id = $1 ORDER BY sort_order", [study.id]),
-        sql.query(`
-          SELECT (CASE
-            WHEN study_a_id = $1 THEN study_b_id
-            ELSE study_a_id
-          END)::text AS id
-          FROM study_relations
-          WHERE study_a_id = $1 OR study_b_id = $1
-          ORDER BY sort_order, id
-        `, [study.id]),
-        sql.query(`
-          SELECT d.article_content
-          FROM studies s
-          JOIN study_documents d ON d.id = s.published_document_id
-          WHERE s.id = $1
-        `, [study.id]),
-      ]);
-      relatedVideoIds = (videoRelationRows as Row[]).map((row) => String(row.id));
-      relatedStudyIds = (studyRelationRows as Row[]).map((row) => String(row.id));
-      article = parseStudyArticle((articleRows as Row[])[0]?.article_content) ?? article;
-    } catch {
-      relatedVideoIds = [];
-      relatedStudyIds = [];
-    }
-  }
+  const [details, series] = await Promise.all([loadPublicStudyDetails(study.id), getStudySeries(study.id)]);
+  if (!details && getSql()) return null;
+  const { relatedStudyIds = [], relatedVideoIds = [] } = details ?? {};
+  const article = details?.article ?? getDefaultStudyArticle(study.slug);
 
   return {
     ...study,
     article,
-    series: await getStudySeries(study.id),
+    series,
     references: sortScriptureReferencesInBibleOrder(study.references),
     relatedStudies: relatedStudyIds.length
       ? studies.filter((candidate) => relatedStudyIds.includes(candidate.id))
@@ -490,29 +292,21 @@ export async function getStudyBySlug(slug: string): Promise<StudyDetail | null> 
       ? videos.filter((video) => relatedVideoIds.includes(video.id))
       : videos.filter((video) => video.topics.some((topic) => study.topics.some((item) => item.id === topic.id))).slice(0, 3),
   };
-}
+});
 
-export async function getVideoBySlug(slug: string): Promise<VideoDetail | null> {
+export const getVideoBySlug = cache(async (slug: string): Promise<VideoDetail | null> => {
   const [videos, studies] = await Promise.all([listPublicVideos(), listPublicStudies()]);
   const video = videos.find((item) => item.slug === slug);
   if (!video) return null;
 
-  let relatedIds: string[] = [];
-  const sql = getSql();
-  if (sql) {
-    try {
-      const rows = await sql.query("SELECT study_id::text AS id FROM study_videos WHERE video_id = $1 ORDER BY sort_order", [video.id]);
-      relatedIds = (rows as Row[]).map((row) => String(row.id));
-    } catch { relatedIds = []; }
-  }
-
+  const relatedIds = await loadPublicVideoRelations(video.id);
   return {
     ...video,
     relatedStudies: relatedIds.length
       ? studies.filter((study) => relatedIds.includes(study.id))
       : studies.filter((study) => study.topics.some((topic) => video.topics.some((item) => item.id === topic.id))).slice(0, 3),
   };
-}
+});
 
 export type AdminTopic = TopicSummary & { status: "draft" | "published"; seoTitle: string; seoDescription: string };
 export type AdminStudy = Omit<StudySummary, "pdfUrl"> & {

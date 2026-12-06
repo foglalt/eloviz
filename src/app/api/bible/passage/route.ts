@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { parseBiblePassageRequest } from "@/lib/bible-passage-core";
-import { getBiblePassage } from "@/lib/bible-repository";
+import { getBiblePassage } from "@/lib/bible-passage-data";
 
 export async function GET(request: Request) {
   const range = parseBiblePassageRequest(new URL(request.url).searchParams);

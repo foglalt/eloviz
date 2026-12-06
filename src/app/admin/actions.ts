@@ -2,7 +2,8 @@
 
 import { randomUUID } from "node:crypto";
 import { headers } from "next/headers";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { BIBLE_STUDY_LINKS_TAG, PUBLIC_CONTENT_TAG } from "@/lib/public-content-cache";
 import { redirect } from "next/navigation";
 import {
   clearAdminSession,
@@ -53,9 +54,14 @@ async function requireAdmin() {
   if (!(await isAdminAuthenticated())) redirect("/admin?error=A+munkamenet+lejárt.+Jelentkezz+be+újra.");
 }
 
-function refreshPublicContent() {
+function refreshPublicContent({ bibleLinks = false }: { bibleLinks?: boolean } = {}) {
+  updateTag(PUBLIC_CONTENT_TAG);
   for (const path of ["/", "/temak", "/tanulmanyok", "/sorozatok", "/videok", "/sitemap.xml"]) revalidatePath(path);
-  for (const path of ["/tanulmanyok/[slug]", "/sorozatok/[slug]"]) revalidatePath(path, "page");
+  for (const path of ["/temak/[slug]", "/tanulmanyok/[slug]", "/sorozatok/[slug]", "/videok/[slug]"]) revalidatePath(path, "page");
+  if (bibleLinks) {
+    updateTag(BIBLE_STUDY_LINKS_TAG);
+    revalidatePath("/biblia/karoli-1908/[book]/[chapter]", "page");
+  }
   revalidatePath("/admin/tanulmanyok");
   revalidatePath("/admin/sorozatok");
 }
@@ -166,7 +172,7 @@ export async function saveStudyAction(_previous: StudySaveState, formData: FormD
       ? "Ehhez a címhez már tartozik tanulmány. Adj meg másik címet."
       : "A tanulmány mentése nem sikerült. Az adatok és a kiválasztott PDF megmaradtak; próbáld újra." };
   }
-  refreshPublicContent();
+  refreshPublicContent({ bibleLinks: true });
   const message = prepared
     ? `A tanulmány és a PDF mentve. A HTML olvasási nézet elkészült; ${prepared.candidates.length} igehely felismerve.`
     : downgraded
@@ -255,7 +261,7 @@ export async function uploadStudyPdfAction(formData: FormData) {
     if (!duplicate) console.error("PDF storage or finalization failed", { studyId, error: error instanceof Error ? error.message : String(error) });
     redirect(destination("/admin/tanulmanyok", "error", duplicate ? "Ugyanez a PDF már fel van töltve ehhez a tanulmányhoz." : "A PDF feldolgozása nem sikerült.", studyId));
   }
-  refreshPublicContent();
+  refreshPublicContent({ bibleLinks: true });
   redirect(destination("/admin/tanulmanyok", "message", `${prepared.candidates.length} igehely felismerve. A HTML olvasási nézet elkészült, a PDF-verzió automatikusan véglegesítve.`, studyId));
 }
 
@@ -296,7 +302,7 @@ export async function deleteStudyDocumentAction(formData: FormData) {
         [studyId, publication.status],
       );
     }
-    refreshPublicContent();
+    refreshPublicContent({ bibleLinks: true });
     redirect(destination(
       "/admin/tanulmanyok",
       "message",
@@ -395,7 +401,7 @@ export async function deleteContentAction(formData: FormData) {
     } else {
       await sql.query(`DELETE FROM ${definition.table} WHERE id=$1`, [id]);
     }
-    refreshPublicContent();
+    refreshPublicContent({ bibleLinks: entity === "study" });
     redirect(destination(definition.path, "message", `A ${definition.label} törölve.`));
   } catch (error) {
     rethrowFrameworkRedirect(error);

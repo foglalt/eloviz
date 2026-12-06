@@ -3,16 +3,21 @@
 **Project:** Élő Víz
 **Current Phase:** 04
 **Current Phase Name:** Simple Bible Reader
-**Current Plan:** 04-22
-**Total Plans in Phase:** 21
-**Status:** A lábjegyzetek élesben ellenőrizve
-**Progress:** 100% (21/21 plans complete)
-**Last Activity:** 2026-11-23
-**Last Activity Description:** A 7. lecke v8 olvasói változata kiadva
-**Paused At:** Következő termékfeladat
+**Current Plan:** 04-23
+**Total Plans in Phase:** 22
+**Status:** Költségcsökkentés működése ellenőrizve
+**Progress:** 100% (22/22 plans complete)
+**Last Activity:** 2026-12-06
+**Last Activity Description:** Egyező Biblia-csomag és publikációs cache ellenőrizve
+**Paused At:** Éles kiadás ellenőrzése
 
 ## Latest Implementation
 
+- **04-23 · Neon futtatási költség** — az éles végpont 0,25–0,5 CU és
+  300 mp automatikus alvás. Ellenőrzött csomagolt Károli-szöveg, publikáláskor
+  frissülő tartalomcache, szünetelő adatbázisos mérés. Ismételt olvasás
+  nulla SQL, 145 teszt, sikeres admin-visszavonás és újrapublikálás.
+  Lásd `phases/04-simple-bible-reader/04-23-SUMMARY.md`.
 - **04-22 · PDF-lábjegyzetek** — egy vagy több csillaggal jelölt végjegyzetek az
   olvasóban információs gombon. Kérdésvégi válaszvonalak kihagyása, a 7. lecke
   pontos PDF-azonossága és nyers kivonata ellenőrizve. 144 teszt, lint és build.
@@ -177,6 +182,6 @@
 
 ## Session
 
-**Last Date:** 2026-11-23T13:21:27+01:00
-**Stopped At:** A 7. lecke élesben ellenőrizve
+**Last Date:** 2026-12-06T17:49:37+01:00
+**Stopped At:** Verification completed
 **Resume File:** None

@@ -1,6 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
 import { getSql } from './db';
+import { cachePublicContent } from './public-content-cache';
 import { publishedSeriesParts, type SeriesPartKind } from './study-series-core';
 
 export type SeriesPart = {
@@ -38,7 +39,7 @@ function mapPart(row: Row): SeriesPart {
   };
 }
 
-const loadSeries = cache(async (publicOnly: boolean): Promise<StudySeries[]> => {
+async function loadSeries(publicOnly: boolean): Promise<StudySeries[]> {
   const sql = getSql();
   if (!sql) return [];
   const [seriesRows, partRows] = await Promise.all([
@@ -63,16 +64,16 @@ const loadSeries = cache(async (publicOnly: boolean): Promise<StudySeries[]> => 
       revision: String(row.revision), parts: publicOnly ? publishedSeriesParts(parts) : parts,
     };
   });
-});
+}
+
+const loadPublishedSeries = cachePublicContent("series", () => loadSeries(true));
+const loadAdminSeries = cache(() => loadSeries(false));
 
 export async function listPublicSeries({ includeEmpty = false }: { includeEmpty?: boolean } = {}) {
-  try { return (await loadSeries(true)).filter((series) => includeEmpty || series.parts.length > 0); }
-  catch (error) {
-    console.error('Unable to load public study series.', error);
-    return [];
-  }
+  const series = await loadPublishedSeries();
+  return includeEmpty ? series : series.filter((item) => item.parts.length > 0);
 }
-export function listAdminSeries() { return loadSeries(false); }
+export function listAdminSeries() { return loadAdminSeries(); }
 export async function getPublicSeries(slug: string) {
   return (await listPublicSeries({ includeEmpty: true })).find((series) => series.slug === slug) ?? null;
 }

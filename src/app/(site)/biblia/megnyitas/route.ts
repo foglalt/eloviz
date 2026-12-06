@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { bibleBookBySlug, bibleChapterPath, bibleVerseHref, parseBibleChapter, parseBibleLookup } from "@/lib/bible-core";
-import { getBibleChapter, readableBiblePoints } from "@/lib/bible-repository";
+import { getBibleTextChapter, readableBiblePoints } from "@/lib/bible-text";
 
 export async function GET(request: NextRequest) {
   const query=request.nextUrl.searchParams;
@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
   } else {
     const book=bibleBookBySlug(query.get("konyv") ?? "");
     const chapter=parseBibleChapter(query.get("fejezet") ?? "");
-    if (book && chapter && await getBibleChapter(book.slug,String(chapter))) destination=bibleChapterPath(book.slug,chapter);
+    if (book && chapter && await getBibleTextChapter(book.slug,String(chapter))) destination=bibleChapterPath(book.slug,chapter);
   }
   const response=NextResponse.redirect(new URL(destination ?? "/biblia?hiba=1",request.url),303);
   response.headers.set("X-Robots-Tag","noindex");

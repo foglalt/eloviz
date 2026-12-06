@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import { isAutomatedAnalyticsUserAgent, normalizeAnalyticsPath } from "@/lib/analytics-core";
-import { recordAnalyticsPageView } from "@/lib/analytics";
+import { isDatabaseAnalyticsEnabled, recordAnalyticsPageView } from "@/lib/analytics";
 
 const VISITOR_COOKIE = "eloviz-visitor";
 const VISITOR_LIFETIME_SECONDS = 60 * 60 * 24 * 365;
@@ -28,6 +28,7 @@ function requestOrigin(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (!isDatabaseAnalyticsEnabled()) return noContent();
   const contentLength = Number(request.headers.get("content-length") ?? 0);
   if (contentLength > 512) return noContent();
 

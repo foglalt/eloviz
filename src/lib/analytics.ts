@@ -30,6 +30,10 @@ const EMPTY_ANALYTICS: AdminAnalyticsOverview = {
   videos: [],
 };
 
+export function isDatabaseAnalyticsEnabled() {
+  return process.env.DATABASE_ANALYTICS_ENABLED === "true";
+}
+
 function rankingItems(value: unknown): AnalyticsRankingItem[] {
   const rows = Array.isArray(value) ? value : [];
   return rows.map((item) => {
@@ -44,6 +48,7 @@ function rankingItems(value: unknown): AnalyticsRankingItem[] {
 }
 
 export async function recordAnalyticsPageView(visitorHash: string, path: string) {
+  if (!isDatabaseAnalyticsEnabled()) return false;
   const sql = getSql();
   if (!sql) return false;
 

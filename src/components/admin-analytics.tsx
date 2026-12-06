@@ -28,7 +28,7 @@ function RankingTable({ title, items }: { title: string; items: AnalyticsRanking
   );
 }
 
-export function AdminAnalytics({ overview }: { overview: AdminAnalyticsOverview }) {
+export function AdminAnalytics({ overview, collecting }: { overview: AdminAnalyticsOverview; collecting: boolean }) {
   const metrics = [
     { label: "Összes látogató", value: overview.allTimeVisitors },
     { label: "Látogató · 30 nap", value: overview.recentVisitors },
@@ -55,7 +55,9 @@ export function AdminAnalytics({ overview }: { overview: AdminAnalyticsOverview 
         <RankingTable title="Tanulmányok" items={overview.studies} />
         <RankingTable title="Videók" items={overview.videos} />
       </div>
-      <p className="admin-analytics__privacy">Az adatok a mérés bekapcsolásától gyűlnek. Az egyedi látogatók becsült, böngészőnkénti száma; a rendszer nem tárol IP-címet, hivatkozó oldalt vagy keresési kifejezést.</p>
+      <p className="admin-analytics__privacy">{collecting
+        ? "Az egyedi látogatók száma böngészőnkénti becslés. A mérés során IP-cím, hivatkozó oldal és keresőkifejezés nem kerül a statisztikába."
+        : "A látogatottság mérése szünetel. A korábban rögzített adatok továbbra is itt láthatók."}</p>
     </section>
   );
 }

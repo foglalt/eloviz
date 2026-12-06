@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { listPublicStudies, listPublicTopics, listPublicVideos } from "@/lib/content-repository";
 import { absoluteSiteUrl } from "@/lib/site-config";
 import { listPublicSeries } from "@/lib/study-series-repository";
-import { listBibleBooks, listBibleChapters } from "@/lib/bible-repository";
+import { listBibleBooks, listBibleChapters } from "@/lib/bible-text";
 import { bibleBookPath, bibleChapterPath } from "@/lib/bible-core";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

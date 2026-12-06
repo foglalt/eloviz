@@ -73,7 +73,7 @@ function bySearchRank(
   return (left: CatalogSearchItem, right: CatalogSearchItem) => {
     const rankDifference = rankResult(getTitle(left), getHaystack(left), query)
       - rankResult(getTitle(right), getHaystack(right), query);
-    return rankDifference || left.title.localeCompare(right.title, "hu");
+    return rankDifference;
   };
 }
 
@@ -157,10 +157,8 @@ export function searchBundledCatalog(
     (item) => item.title,
     (item) => haystacks.get(`${item.kind}:${item.id}`) ?? "",
   );
-  const alphabetical = (left: CatalogSearchItem, right: CatalogSearchItem) => (
-    left.title.localeCompare(right.title, "hu")
-  );
-  const activeSorter = hasTextQuery ? sorter : alphabetical;
+  // The input follows the editor's ordering, including when ranks tie.
+  const activeSorter = hasTextQuery ? sorter : () => 0;
   const limitedTopics = topicResults.sort(activeSorter).slice(0, CATALOG_SEARCH_LIMIT);
   const limitedStudies = studyResults.sort(activeSorter).slice(0, CATALOG_SEARCH_LIMIT);
   const limitedVideos = videoResults.sort(activeSorter).slice(0, CATALOG_SEARCH_LIMIT);

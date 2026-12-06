@@ -3,19 +3,11 @@ import path from "node:path";
 import { NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import { getBlobPdf } from "@/lib/document-storage";
-import { requireSql } from "@/lib/db";
+import { getAdminStudyDocument, getLegacyStudyPdfBytes, getPublishedStudyDocument } from "@/lib/public-study-documents";
 import { absoluteSiteUrl } from "@/lib/site-config";
 
 type Props = { params: Promise<{ id: string }> };
-type DocumentRow = {
-  id: string;
-  original_filename: string;
-  storage_kind: "static" | "blob" | "database";
-  storage_key: string;
-  file_data: Buffer | string | null;
-  is_public: boolean;
-  public_study_slug: string | null;
-};
+const DOCUMENT_ID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
 function asArrayBuffer(value: Buffer) {
   return Uint8Array.from(value).buffer;
@@ -23,21 +15,12 @@ function asArrayBuffer(value: Buffer) {
 
 export async function GET(_request: Request, { params }: Props) {
   const { id } = await params;
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return new NextResponse("Not found", { status: 404 });
-  const sql = requireSql();
-  const rows = await sql.query(`SELECT d.id::text, d.original_filename, d.storage_kind, d.storage_key, d.file_data,
-    published.slug AS public_study_slug, (published.slug IS NOT NULL) AS is_public
-    FROM study_documents d
-    LEFT JOIN LATERAL (
-      SELECT s.slug
-      FROM studies s
-      WHERE s.published_document_id = d.id AND s.status = 'published'
-      LIMIT 1
-    ) published ON true
-    WHERE d.id = $1
-    LIMIT 1`, [id]) as DocumentRow[];
-  const document = rows[0];
-  if (!document || (!document.is_public && !(await isAdminAuthenticated()))) return new NextResponse("Not found", { status: 404 });
+  if (!DOCUMENT_ID.test(id)) return new NextResponse("Not found", { status: 404 });
+  const documentId = id.toLowerCase();
+  const published = await getPublishedStudyDocument(documentId);
+  const isAdmin = !published && await isAdminAuthenticated();
+  const document = published ?? (isAdmin ? await getAdminStudyDocument(documentId) : undefined);
+  if (!document) return new NextResponse("Not found", { status: 404 });
 
   let body: BodyInit;
   if (document.storage_kind === "blob") {
@@ -51,8 +34,9 @@ export async function GET(_request: Request, { params }: Props) {
     if (!absolute.startsWith(allowedRoot)) return new NextResponse("Not found", { status: 404 });
     body = asArrayBuffer(await readFile(absolute));
   } else {
-    if (!document.file_data) return new NextResponse("Not found", { status: 404 });
-    const buffer = Buffer.isBuffer(document.file_data) ? document.file_data : Buffer.from(document.file_data.replace(/^\\x/, ""), "hex");
+    const bytes = await getLegacyStudyPdfBytes(documentId, isAdmin);
+    if (!bytes) return new NextResponse("Not found", { status: 404 });
+    const buffer = Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes.replace(/^\\x/, ""), "hex");
     body = asArrayBuffer(buffer);
   }
 
@@ -60,8 +44,8 @@ export async function GET(_request: Request, { params }: Props) {
   const headers: Record<string, string> = {
     "Content-Type": "application/pdf",
     "Content-Disposition": `inline; filename*=UTF-8''${encodeURIComponent(safeName)}`,
-    "X-Robots-Tag": document.is_public ? "noindex, follow" : "noindex, nofollow",
-    "Cache-Control": document.is_public ? "public, max-age=3600" : "private, no-store",
+    "X-Robots-Tag": published ? "noindex, follow" : "noindex, nofollow",
+    "Cache-Control": "private, no-store",
   };
   if (document.public_study_slug) {
     headers.Link = `<${absoluteSiteUrl(`/tanulmanyok/${document.public_study_slug}`)}>; rel="canonical"`;

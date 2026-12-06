@@ -1,5 +1,5 @@
 ---
-generated: 2026-11-23T13:21:27+01:00
+generated: 2026-12-06T17:49:37+01:00
 status: passed
 ---
 
@@ -8,7 +8,7 @@ status: passed
 ## Summary
 
 - Status: **passed**
-- Timestamp: 2026-11-23T13:21:27+01:00
+- Timestamp: 2026-12-06T17:49:37+01:00
 
 ## Checks
 
@@ -26,6 +26,13 @@ Exit code: 0
 ```text
 > eloviz@0.1.0 lint
 > eslint src scripts next.config.ts --no-warn-ignored
+
+
+C:\Users\jkorm\.codex\worktrees\study-footnotes\eloviz\src\lib\bible-repository.ts
+  25:11  warning  'book' is assigned a value but never used     @typescript-eslint/no-unused-vars
+  25:17  warning  'chapter' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+✖ 2 problems (0 errors, 2 warnings)
 ```
 
 ### npm run build
@@ -48,19 +55,19 @@ Exit code: 0
   · serverActions
 
   Creating an optimized production build ...
-✓ Compiled successfully in 4.8s
+✓ Compiled successfully in 4.9s
   Running TypeScript ...
-  Finished TypeScript in 5.9s ...
+  Finished TypeScript in 6.1s ...
   Collecting page data using 11 workers ...
-  Generating static pages using 11 workers (0/17) ...
-  Generating static pages using 11 workers (4/17)
-  Generating static pages using 11 workers (8/17)
-  Generating static pages using 11 workers (12/17)
-✓ Generating static pages using 11 workers (17/17) in 775ms
+  Generating static pages using 11 workers (0/83) ...
+  Generating static pages using 11 workers (20/83)
+  Generating static pages using 11 workers (41/83)
+  Generating static pages using 11 workers (62/83)
+✓ Generating static pages using 11 workers (83/83) in 1185ms
   Finalizing page optimization ...
 
-Route (app)
-┌ ○ /
+Route (app)                               Revalidate  Expire
+┌ ○ /                                             1d      1y
 ├ ○ /_not-found
 ├ ƒ /admin
 ├ ƒ /admin/feliratkozok
@@ -76,24 +83,29 @@ Route (app)
 ├ ƒ /api/newsletter/webhook
 ├ ƒ /api/youtube-metadata
 ├ ƒ /biblia
-├ ƒ /biblia/karoli-1908/[book]
-├ ƒ /biblia/karoli-1908/[book]/[chapter]
+├ ● /biblia/karoli-1908/[book]
+│ ├ /biblia/karoli-1908/1mozes
+│ ├ /biblia/karoli-1908/2mozes
+│ ├ /biblia/karoli-1908/3mozes
+│ └ [+63 more paths]
+├ ● /biblia/karoli-1908/[book]/[chapter]
 ├ ƒ /biblia/megnyitas
 ├ ƒ /feliratkozas
 ├ ƒ /feliratkozas/megerosites
 ├ ƒ /kereses
 ├ ○ /robots.txt
-├ ○ /sitemap.xml
+├ ○ /sitemap.xml                                  1d      1y
 ├ ƒ /sorozatok
 ├ ƒ /sorozatok/[slug]
-├ ○ /tanulmanyok
+├ ○ /tanulmanyok                                  1d      1y
 ├ ƒ /tanulmanyok/[slug]
-├ ○ /temak
+├ ○ /temak                                        1d      1y
 ├ ƒ /temak/[slug]
-├ ○ /videok
+├ ○ /videok                                       1d      1y
 └ ƒ /videok/[slug]
 
 
 ○  (Static)   prerendered as static content
+●  (SSG)      prerendered as static HTML (uses generateStaticParams)
 ƒ  (Dynamic)  server-rendered on demand
 ```

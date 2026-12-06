@@ -1,4 +1,5 @@
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
+import { gzipSync } from "node:zlib";
 import { neon } from "@neondatabase/serverless";
 import { completeKaroliText, parseKaroliOsis, sha256, validateBibleCanon } from "./bible-import-core.ts";
 
@@ -27,6 +28,9 @@ if (books.length !== source.bookCount) throw new Error("Unexpected canonical boo
 const textHash = sha256(JSON.stringify(verses));
 if (textHash !== source.textSha256) throw new Error("Normalized text differs from the reviewed edition.");
 console.log(JSON.stringify({ translation: source.id, books: books.length, chapters: chapters.length, verses: verses.length, textSha256: textHash, supplementalVerses: source.supplement.verses.map((v: { osis: string }) => v.osis) }));
+if (process.argv.includes("--write-reader-data")) {
+  await writeFile(new URL("../data/bible/karoli-1908-reader.json.gz", import.meta.url), gzipSync(JSON.stringify(verses), { level: 9 }));
+}
 if (process.argv.includes("--validate-only")) process.exit(0);
 
 if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required.");

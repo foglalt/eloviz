@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { bibleBookBySlug, bibleChapterPath, bibleChapterNeighbours } from "@/lib/bible-core";
-import { listBibleBooks } from "@/lib/bible-repository";
+import { listBibleBooks } from "@/lib/bible-text";
 
 export function BibleReferenceForm({ error }: { error?: string }) {
   return <form className="bible-reference-form" action="/biblia/megnyitas" method="get">

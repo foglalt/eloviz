@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AdminAnalytics } from "@/components/admin-analytics";
 import { AdminNotice, AdminShell } from "@/components/admin-shell";
 import { isAdminAuthenticated, isAdminAuthConfigured } from "@/lib/admin-auth";
-import { getAdminAnalyticsOverview } from "@/lib/analytics";
+import { getAdminAnalyticsOverview, isDatabaseAnalyticsEnabled } from "@/lib/analytics";
 import { getAdminOverview } from "@/lib/content-repository";
 import { getNewsletterSubscriberCount } from "@/lib/newsletter";
 import { loginAction } from "./actions";
@@ -60,7 +60,7 @@ export default async function AdminPage({ searchParams }: Props) {
         <Link className="admin-stat" href="/admin/videok"><strong>{overview.videoCount}</strong><span>videó</span></Link>
         <Link className="admin-stat" href="/admin/feliratkozok"><strong>{subscriberCount}</strong><span>feliratkozó</span></Link>
       </div>
-      <AdminAnalytics overview={analytics} />
+      <AdminAnalytics overview={analytics} collecting={isDatabaseAnalyticsEnabled()} />
     </AdminShell>
   );
 }
