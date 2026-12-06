@@ -15,7 +15,7 @@
 - **04-24 · Olvashatóbb Biblia és igeablak** — tömörebb könyvtár és fejezetválasztó,
   19,2–22,08 px-es Biblia-szöveg, telefonon teljes képernyős és külön görgethető
   igeablak, asztalon szélesebb Biblia-oldalsáv. 145 teszt, lint, build és mobil/
-  asztali böngésző ellenőrzés sikeres.
+  asztali böngésző ellenőrzés sikeres. Éles `a40b609`, a fejezet ismételt kérése Vercel HIT.
   Lásd `phases/04-simple-bible-reader/04-24-SUMMARY.md`.
 
 

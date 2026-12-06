@@ -26,3 +26,11 @@ status: passed
 
 - WebKit, iPhone 15 (393 px): vershorgony, koppintással nyíló idézet,
   háttérgörgetés zárolása, pozíció és fókusz visszaállítása sikeres.
+
+## Éles kiadás
+
+A `www.eloviz.hu` és az `eloviz.hu` a `dpl_FEPbfgjKqriLXAw7fFYbXePnkMQc`
+READY telepítésre mutat, commit `a40b609df0c0e373f63fff4ecc782261b3d8b0e6`.
+A teljes Chromium-ellenőrzés az éles oldalon is sikeres 320, 390 és 1280 px-en.
+A János 3 két közvetlen kérése HTTP 200 volt, Vercel MISS majd HIT. Az
+igehely-API HTTP 200 választ adott és az olvasó a helyes János 3:16 szöveget mutatta.
