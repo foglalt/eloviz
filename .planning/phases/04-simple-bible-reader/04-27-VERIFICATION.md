@@ -17,3 +17,10 @@ status: passed
   tanulmánygörgetés ellenőrizve.
 - A natív lenyitás továbbra is csak használatkor tölti le a meglévő
   statikus verse-indexet. Az API és az adattárolás változatlan.
+
+## Éles kiadás
+
+A `b5e67bd` commit `dpl_GWDds1com3DVMk5vZaDv8hA86R7m` READY kiadása
+az `eloviz.hu` és a `www.eloviz.hu` domainen elérhető. A teljes Chromium-próba
+élesben is sikeres 320, 390 és 1280 px-en. Helyben iPhone 15 WebKit alatt
+a cím koppintással nyitotta és zárta a választót.
