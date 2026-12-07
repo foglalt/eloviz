@@ -2,16 +2,15 @@
 
 import { createContext, useContext, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import type { BiblePassage } from "@/lib/bible-passage-core";
-import { bibleVerseHref } from "@/lib/bible-core";
+import { bibleBookByCode, bibleVerseHref } from "@/lib/bible-core";
+import { BiblePassagePicker } from "./bible-passage-picker";
 
 type Reference = { label: string; osisStart: string; osisEnd: string };
-type Selection = Reference | { query: string };
+type Selection = Pick<Reference, "osisStart" | "osisEnd"> | { query: string };
 type ReaderContext = {
   data: BiblePassage | null;
   status: "idle" | "loading" | "ready" | "error";
   error: string;
-  query: string;
-  setQuery: (query: string) => void;
   load: (selection: Selection) => void;
   retry: () => void;
   readerOpen: boolean;
@@ -24,7 +23,6 @@ export function StudyBibleWorkspace({ children }: { children: ReactNode }) {
   const [data, setData] = useState<BiblePassage | null>(null);
   const [status, setStatus] = useState<ReaderContext["status"]>("idle");
   const [error, setError] = useState("");
-  const [query, setQuery] = useState("");
   const [readerOpen, setReaderOpen] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
   const pending = useRef<AbortController | null>(null);
@@ -52,7 +50,6 @@ export function StudyBibleWorkspace({ children }: { children: ReactNode }) {
     const controller = new AbortController();
     pending.current = controller;
     lastSelection.current = selection;
-    setQuery("query" in selection ? selection.query : selection.label);
     setData(null);
     setError("");
     setStatus("loading");
@@ -78,11 +75,10 @@ export function StudyBibleWorkspace({ children }: { children: ReactNode }) {
     const anchor = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[data-bible-start]") : null;
     if (!anchor?.dataset.bibleStart || !anchor.dataset.bibleEnd) return;
     event.preventDefault();
-    void load({ osisStart: anchor.dataset.bibleStart, osisEnd: anchor.dataset.bibleEnd,
-      label: anchor.dataset.bibleLabel ?? anchor.textContent ?? "" }, anchor);
+    void load({ osisStart: anchor.dataset.bibleStart, osisEnd: anchor.dataset.bibleEnd }, anchor);
   }
 
-  return <ReaderContext value={{ data, status, error, query, setQuery, load,
+  return <ReaderContext value={{ data, status, error, load,
     retry: () => { if (lastSelection.current) void load(lastSelection.current); }, readerOpen, openReader, closeReader }}>
     <div className="study-bible-workspace" data-bible-active={readerOpen} onClick={openReference}>{children}</div>
   </ReaderContext>;
@@ -119,13 +115,16 @@ function sizeDesktopReader(reader: HTMLElement) {
 }
 
 function ReaderPanel({ references, onClose, modal = false }: { references: Reference[]; onClose: () => void; modal?: boolean }) {
-  const { data, status, error, query, setQuery, load, retry, readerOpen } = useReader();
+  const { data, status, error, load, retry, readerOpen } = useReader();
+  const [pickerVisible, setPickerVisible] = useState(false);
   const searchRef = useRef<HTMLDetailsElement>(null);
   const versesRef = useRef<HTMLDivElement>(null);
   const titleId = modal ? "study-bible-modal-title" : "study-bible-title";
-  const queryId = modal ? "bible-modal-query" : "bible-sidebar-query";
   const showSelection = data?.chapters.some((chapter) => chapter.verses.some((verse) => !verse.selected));
   const selectedStart = data?.selectedStart;
+  useEffect(() => {
+    if (status === "loading" && searchRef.current) searchRef.current.open = false;
+  }, [status]);
   useEffect(() => {
     if (!readerOpen || !selectedStart) return;
     const frame = requestAnimationFrame(() => {
@@ -148,6 +147,16 @@ function ReaderPanel({ references, onClose, modal = false }: { references: Refer
     load(selection);
   }
 
+  function readVerse(bookCode: string, chapter: number, verse?: number) {
+    if (verse !== undefined) {
+      const osis = `${bookCode}.${chapter}.${verse}`;
+      read({ osisStart: osis, osisEnd: osis });
+    } else {
+      const book = bibleBookByCode(bookCode);
+      if (book) read({ query: `${book.name} ${chapter}` });
+    }
+  }
+
   return <div className="study-bible-panel">
     <header className="study-bible-panel__header">
       <div className="study-bible-panel__title">
@@ -156,14 +165,11 @@ function ReaderPanel({ references, onClose, modal = false }: { references: Refer
       </div>
       <button type="button" className="study-bible-close" aria-label="Biblia bezárása" onClick={onClose}>×</button>
     </header>
-    <details className="study-bible-search" ref={searchRef} open={status === "idle"}>
+    <details className="study-bible-search" ref={searchRef} open={readerOpen && status === "idle"}
+      onToggle={(event) => setPickerVisible(event.currentTarget.open)}>
       <summary className="bible-tool">Ugrás igehelyhez</summary>
       <div className="study-bible-controls">
-        <form onSubmit={(event) => { event.preventDefault(); if (query.trim()) read({ query }); }}>
-          <label htmlFor={queryId}>Igehely</label>
-          <div><input id={queryId} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Pl. Jn 3:16 vagy Jn 3" maxLength={100} required />
-            <button type="submit" className="bible-tool" disabled={status === "loading"}>Ugrás</button></div>
-        </form>
+        {readerOpen && pickerVisible ? <BiblePassagePicker onRead={readVerse} /> : null}
         {references.length ? <label>A tanulmány igehelyei<select value={references.some((reference) => `${reference.osisStart}-${reference.osisEnd}` === selectedKey) ? selectedKey : ""}
           onChange={(event) => { const reference = references.find((item) => `${item.osisStart}-${item.osisEnd}` === event.target.value); if (reference) read(reference); }}>
           <option value="">Válassz egy igeszakaszt</option>

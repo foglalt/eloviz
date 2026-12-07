@@ -45,6 +45,14 @@ export async function listBibleChapters() {
     .map((chapter) => ({ slug: book.slug, chapter })));
 }
 
+export async function listBibleVerseNumbers() {
+  const books = await bibleText();
+  return Object.fromEntries([...books].map(([book, chapters]) => [
+    book,
+    Object.fromEntries([...chapters].map(([chapter, verses]) => [chapter, verses.map((verse) => verse.number)])),
+  ]));
+}
+
 export async function getBibleTextChapter(slug: string, rawChapter: string) {
   const book = bibleBookBySlug(slug);
   const chapter = parseBibleChapter(rawChapter);

@@ -12,7 +12,7 @@ const nextConfig: NextConfig = {
       "./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs",
     ],
     "/biblia/**": ["./data/bible/karoli-1908-reader.json.gz"],
-    "/api/bible/passage": ["./data/bible/karoli-1908-reader.json.gz"],
+    "/api/bible/**": ["./data/bible/karoli-1908-reader.json.gz"],
     "/sitemap.xml": ["./data/bible/karoli-1908-reader.json.gz"],
   },
   async redirects() {
