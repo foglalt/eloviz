@@ -15,6 +15,14 @@ export type BiblePassage = {
   next: { label: string; query: string } | null;
 };
 
+export function formatBiblePassageTitle({ label, selectedStart }: Pick<BiblePassage, "label" | "selectedStart">) {
+  const book = bibleBookByCode(selectedStart.split(".")[0]);
+  if (!book) return label;
+  const name = book.name.replace(/^(\d)(?=\p{L})/u, "$1 ");
+  const location = label.slice(label.lastIndexOf(" ") + 1);
+  return `${name} ${location}`;
+}
+
 export function parseBiblePassageRequest(params: URLSearchParams): BiblePassageRequest | null {
   const query = params.get("q");
   if (query !== null) {

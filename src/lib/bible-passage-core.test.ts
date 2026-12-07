@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseBiblePassageRequest } from "./bible-passage-core.ts";
+import { formatBiblePassageTitle, parseBiblePassageRequest } from "./bible-passage-core.ts";
 import { detectScriptureReferences, findScriptureReferenceMentions } from "./scripture-references.ts";
 
 test("reader mentions retain repeated references and precise Unicode offsets", () => {
@@ -43,4 +43,11 @@ test("passage requests reject cross-book, reverse, excessive or malformed interv
   ];
   for (const params of invalidRequests) assert.equal(parseBiblePassageRequest(new URLSearchParams(params)), null, JSON.stringify(params));
   assert.equal(parseBiblePassageRequest(new URLSearchParams({ start: "John.1.1", end: "John.10.1" }))?.endChapter, 10);
+});
+
+test("reader titles expand book abbreviations and retain the passage locator", () => {
+  assert.equal(formatBiblePassageTitle({ label: "1Móz 1:30-31", selectedStart: "Gen.1.30" }), "1 Mózes 1:30-31");
+  assert.equal(formatBiblePassageTitle({ label: "Énekek 2:16-3:1", selectedStart: "Song.2.16" }), "Énekek éneke 2:16-3:1");
+  assert.equal(formatBiblePassageTitle({ label: "Péld 3:5", selectedStart: "Prov.3.5" }), "Példabeszédek 3:5");
+  assert.equal(formatBiblePassageTitle({ label: "2Korinthus 3", selectedStart: "2Cor.3.1" }), "2 Korinthus 3");
 });

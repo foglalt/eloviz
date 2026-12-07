@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import type { BiblePassage } from "@/lib/bible-passage-core";
+import { formatBiblePassageTitle, type BiblePassage } from "@/lib/bible-passage-core";
 import { bibleBookByCode, bibleVerseHref } from "@/lib/bible-core";
 import { BiblePassagePicker } from "./bible-passage-picker";
 
@@ -159,24 +159,22 @@ function ReaderPanel({ references, onClose, modal = false }: { references: Refer
 
   return <div className="study-bible-panel">
     <header className="study-bible-panel__header">
-      <div className="study-bible-panel__title">
-        <h2 id={titleId} aria-live="polite">{data?.label ?? "Biblia"}</h2>
-        <p>{data?.translation ?? "Károli 1908"}</p>
-      </div>
+      <details className="study-bible-search" ref={searchRef} open={readerOpen && status === "idle"}
+        onToggle={(event) => setPickerVisible(event.currentTarget.open)}>
+        <summary className="bible-tool">
+          <h2 id={titleId} aria-live="polite">{data ? formatBiblePassageTitle(data) : "Biblia"}</h2>
+        </summary>
+        <div className="study-bible-controls">
+          {readerOpen && pickerVisible ? <BiblePassagePicker onRead={readVerse} /> : null}
+          {references.length ? <label>A tanulmány igehelyei<select value={references.some((reference) => `${reference.osisStart}-${reference.osisEnd}` === selectedKey) ? selectedKey : ""}
+            onChange={(event) => { const reference = references.find((item) => `${item.osisStart}-${item.osisEnd}` === event.target.value); if (reference) read(reference); }}>
+            <option value="">Válassz egy igeszakaszt</option>
+            {references.map((reference) => <option key={`${reference.osisStart}-${reference.osisEnd}`} value={`${reference.osisStart}-${reference.osisEnd}`}>{reference.label}</option>)}
+          </select></label> : null}
+        </div>
+      </details>
       <button type="button" className="study-bible-close" aria-label="Biblia bezárása" onClick={onClose}>×</button>
     </header>
-    <details className="study-bible-search" ref={searchRef} open={readerOpen && status === "idle"}
-      onToggle={(event) => setPickerVisible(event.currentTarget.open)}>
-      <summary className="bible-tool">Ugrás igehelyhez</summary>
-      <div className="study-bible-controls">
-        {readerOpen && pickerVisible ? <BiblePassagePicker onRead={readVerse} /> : null}
-        {references.length ? <label>A tanulmány igehelyei<select value={references.some((reference) => `${reference.osisStart}-${reference.osisEnd}` === selectedKey) ? selectedKey : ""}
-          onChange={(event) => { const reference = references.find((item) => `${item.osisStart}-${item.osisEnd}` === event.target.value); if (reference) read(reference); }}>
-          <option value="">Válassz egy igeszakaszt</option>
-          {references.map((reference) => <option key={`${reference.osisStart}-${reference.osisEnd}`} value={`${reference.osisStart}-${reference.osisEnd}`}>{reference.label}</option>)}
-        </select></label> : null}
-      </div>
-    </details>
     <div className="study-bible-text" ref={versesRef} role="region" aria-label="Biblia szövege" tabIndex={0} aria-busy={status === "loading"}
       onKeyDown={(event) => {
         if (event.target !== event.currentTarget) return;
