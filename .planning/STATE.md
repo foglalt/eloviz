@@ -3,15 +3,21 @@
 **Project:** Élő Víz
 **Current Phase:** 04
 **Current Phase Name:** Simple Bible Reader
-**Current Plan:** 04-24
-**Total Plans in Phase:** 23
+**Current Plan:** 04-25
+**Total Plans in Phase:** 24
 **Status:** Complete
-**Progress:** 100% (23/23 plans complete)
-**Last Activity:** 2026-12-06
-**Last Activity Description:** Elkészült az olvashatóbb Biblia-fejezet és igeablak
+**Progress:** 100% (24/24 plans complete)
+**Last Activity:** 2026-12-07
+**Last Activity Description:** Teljes fejezet az igeablakban
 **Paused At:** Következő termékfeladat
 
 ## Latest Implementation
+- **04-25 · Teljes fejezet az igeablakban** — a hivatkozott vers körüli
+  fejezetek olvashatók a tanulmány melletti olvasóban. A kijelöléshez ugrás,
+  mobil és asztali görgetés, 145 teszt, lint és build ellenőrizve.
+  Lásd `phases/04-simple-bible-reader/04-25-SUMMARY.md`.
+
+
 - **04-24 · Olvashatóbb Biblia és igeablak** — tömörebb könyvtár és fejezetválasztó,
   19,2–22,08 px-es Biblia-szöveg, telefonon teljes képernyős és külön görgethető
   igeablak, asztalon szélesebb Biblia-oldalsáv. 145 teszt, lint, build és mobil/
@@ -189,6 +195,6 @@
 
 ## Session
 
-**Last Date:** 2026-12-06T18:26:36+01:00
-**Stopped At:** Befejezett 04-24
+**Last Date:** 2026-12-07T11:01:07+01:00
+**Stopped At:** Befejezett 04-25
 **Resume File:** None

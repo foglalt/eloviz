@@ -119,16 +119,26 @@ function sizeDesktopReader(reader: HTMLElement) {
 }
 
 function ReaderPanel({ references, onClose, modal = false }: { references: Reference[]; onClose: () => void; modal?: boolean }) {
-  const { data, status, error, query, setQuery, load, retry } = useReader();
+  const { data, status, error, query, setQuery, load, retry, readerOpen } = useReader();
   const searchRef = useRef<HTMLDetailsElement>(null);
   const versesRef = useRef<HTMLDivElement>(null);
   const titleId = modal ? "study-bible-modal-title" : "study-bible-title";
   const queryId = modal ? "bible-modal-query" : "bible-sidebar-query";
-  useEffect(() => {
-    if (data && versesRef.current) versesRef.current.scrollTop = 0;
-  }, [data]);
-  const selectedKey = data ? `${data.selectedStart}-${data.selectedEnd}` : "";
   const showSelection = data?.chapters.some((chapter) => chapter.verses.some((verse) => !verse.selected));
+  const selectedStart = data?.selectedStart;
+  useEffect(() => {
+    if (!readerOpen || !selectedStart) return;
+    const frame = requestAnimationFrame(() => {
+      const reader = versesRef.current;
+      if (!reader) return;
+      const verse = showSelection && reader.querySelector(`[data-osis="${selectedStart}"]`);
+      reader.scrollTop = verse
+        ? reader.scrollTop + verse.getBoundingClientRect().top - reader.getBoundingClientRect().top - 8
+        : 0;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [readerOpen, selectedStart, showSelection]);
+  const selectedKey = data ? `${data.selectedStart}-${data.selectedEnd}` : "";
   const previous = data?.previous;
   const next = data?.next;
 
@@ -174,7 +184,7 @@ function ReaderPanel({ references, onClose, modal = false }: { references: Refer
       {data ? <>{data.chapters.map((chapter) => <section key={chapter.number}>
         {data.chapters.length > 1 ? <h3>{chapter.label}</h3> : null}
         <ol className="study-bible-verses">
-          {chapter.verses.filter((verse) => verse.selected).map((verse) => <li key={verse.osis} value={verse.number} data-osis={verse.osis} data-selected={showSelection}>
+          {chapter.verses.map((verse) => <li key={verse.osis} value={verse.number} data-osis={verse.osis} data-selected={showSelection && verse.selected}>
             <span className="study-bible-verse-number">{verse.number}</span><p>{verse.text}</p>
           </li>)}
         </ol>
@@ -186,7 +196,7 @@ function ReaderPanel({ references, onClose, modal = false }: { references: Refer
     </div>
     {data ? <footer className="study-bible-footer">
       {previous ? <button className="bible-tool" type="button" onClick={() => read({ query: previous.query })} aria-label={`Előző fejezet: ${previous.label}`}>←</button> : <span />}
-      <a className="bible-tool" href={data.href} target="_blank" rel="noopener" aria-label="Teljes fejezet, megnyitás új lapon">Teljes fejezet <span aria-hidden="true">↗</span></a>
+      <a className="bible-tool" href={data.href} target="_blank" rel="noopener">Biblia új lapon <span aria-hidden="true">↗</span></a>
       {next ? <button className="bible-tool" type="button" onClick={() => read({ query: next.query })} aria-label={`Következő fejezet: ${next.label}`}>→</button> : <span />}
     </footer> : null}
   </div>;
