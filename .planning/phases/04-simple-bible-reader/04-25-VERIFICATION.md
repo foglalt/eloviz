@@ -16,3 +16,11 @@ status: passed
   az elején, kiemelés nélkül nyílik meg.
 - Mobilon a megnyitott olvasó mögötti oldal görgetése zárolt. Bezáráskor
   mobilon és asztalon megmarad a tanulmány pozíciója és visszatér a fókusz.
+
+## Éles kiadás
+
+A `7f67eb1` commit `dpl_6gKvyJLN7RHYjZfUwyo9VtRv9Fwu` READY kiadása
+az `eloviz.hu` és a `www.eloviz.hu` domainen elérhető. Mindkét Chromium
+nézet próbája az éles oldalon is sikeres. A helyi iPhone 15 WebKit-próba
+igazolta a fejezetvégi vers láthatóságát és a tanulmány görgetésének
+visszaállítását.
