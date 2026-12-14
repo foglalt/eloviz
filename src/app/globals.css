@@ -603,6 +603,10 @@ details[open] > summary.bible-tool::after { margin-top: .15rem; transform: rotat
 .document-delete input { accent-color: var(--danger); }
 .admin-link-button--danger { color: var(--danger); }
 .document-protected { max-width: 230px; color: #76542d; text-align: right; }
+.study-preview-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.25rem; padding: .8rem 1rem; margin-bottom: 1.5rem; border: 1px solid var(--line); border-radius: 6px; background: var(--spring-soft); font-size: .9rem; }
+.study-preview-bar p { margin: 0; }
+.study-preview-bar__actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.study-preview-bar__actions > a { display: inline-flex; align-items: center; min-height: 44px; }
 .danger-panel { border-color: #e8caca; }
 .danger-zone { display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, 240px) auto; gap: 14px; align-items: center; margin-top: 28px; padding-top: 22px; border-top: 1px solid #ead4d4; }
 .danger-zone p { margin: 3px 0 0; color: var(--muted); font-size: .78rem; }

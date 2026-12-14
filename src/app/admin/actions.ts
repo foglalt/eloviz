@@ -20,12 +20,12 @@ import { deleteBlobPdf, storePdf, validatePdfBuffer } from "@/lib/document-stora
 import { prepareStudyPdf } from "@/lib/study-pdf-preparation";
 import { hasSelectedPdf, pdfFileIssue } from "@/lib/pdf-file-policy";
 import { extractPdfTitle } from "@/lib/pdf-extract-core";
-import { studyMetadataQueries, studyPdfQueries, type PreparedStudyPdf, type StoredStudyPdf } from "@/lib/study-save-queries";
+import { selectStudyPdfQuery, studyMetadataQueries, studyPdfQueries, type PreparedStudyPdf, type StoredStudyPdf } from "@/lib/study-save-queries";
 import { persistWithOptionalPdf } from "@/lib/study-save-workflow";
 import type { StudySaveState } from "@/lib/study-save-state";
 import { parseYouTubeId, slugifyHungarian, studyInputSchema, studySeriesInputSchema, topicInputSchema, videoInputSchema } from "@/lib/content-validation";
 import { COMPACT_SERIES_POSITIONS, SERIES_EDIT_LOCK, seriesPartsReplacementQueries } from "@/lib/study-series-editing";
-import { resolveStudyDocumentRemoval, resolveStudyPublicationStatus } from "@/lib/study-publication";
+import { isStudyVersionId, resolveStudyDocumentRemoval, resolveStudyPublicationStatus } from "@/lib/study-publication";
 import { fetchYouTubeMetadata } from "@/lib/youtube-metadata";
 
 function field(formData: FormData, name: string) {
@@ -151,21 +151,25 @@ export async function saveStudyAction(_previous: StudySaveState, formData: FormD
   let downgraded = false;
   try {
     const sql = requireSql();
-    const readiness = id
-      ? await sql.query("SELECT published_document_id IS NOT NULL AS has_published_document FROM studies WHERE id=$1", [id])
-      : [];
-    if (id && !readiness[0]) return { error: "A tanulmány nem található. Frissítsd az oldalt." };
-    const publication = resolveStudyPublicationStatus(parsed.data.status, Boolean(prepared || readiness[0]?.has_published_document));
-    downgraded = publication.downgraded;
-    await persistWithOptionalPdf(prepared, {
+    if (id && !(await sql.query("SELECT 1 FROM studies WHERE id=$1", [id])).length) {
+      return { error: "A tanulmány nem található. Frissítsd az oldalt." };
+    }
+    const status = id ? parsed.data.status : resolveStudyPublicationStatus(parsed.data.status, Boolean(prepared)).status;
+    const documentId = prepared ? randomUUID() : null;
+    const [, saved] = await persistWithOptionalPdf(prepared, {
       store: (pdf) => storePdf(pdf.buffer, studyId, pdf.filename),
       commit: (stored) => sql.transaction((transaction) => [
-        ...studyMetadataQueries(transaction, studyId, parsed.data, publication.status),
-        ...(prepared && stored ? studyPdfQueries(transaction, studyId, randomUUID(), 1, prepared, stored) : []),
+        ...studyMetadataQueries(transaction, studyId, parsed.data, status),
+        ...(prepared && stored && documentId ? [
+          ...studyPdfQueries(transaction, studyId, documentId, prepared, stored),
+          selectStudyPdfQuery(transaction, studyId, documentId, null, status),
+        ] : []),
       ]),
       remove: removeUnusedPdf,
       onCleanupError: logPdfCleanupError,
     });
+    if (!saved.length) return { error: "A tanulmány már nem található. Frissítsd az oldalt." };
+    downgraded = parsed.data.status === "published" && saved[0].status === "draft";
   } catch (error) {
     console.error("Study save failed", { studyId, error: error instanceof Error ? error.message : String(error) });
     return { error: error instanceof Error && error.message.includes("unique")
@@ -236,9 +240,10 @@ export async function saveStudySeriesAction(formData: FormData) {
 
 export async function uploadStudyPdfAction(formData: FormData) {
   await requireAdmin();
-  const studyId = field(formData, "studyId");
+  const studyId = field(formData, "studyId").toLowerCase();
   const file = formData.get("pdf");
-  if (!studyId || !(file instanceof File) || !file.name) redirect(destination("/admin/tanulmanyok", "error", "Válassz ki egy PDF-fájlt.", studyId));
+  if (!isStudyVersionId(studyId)) redirect(destination("/admin/tanulmanyok", "error", "A tanulmány nem található."));
+  if (!(file instanceof File) || !file.name) redirect(destination("/admin/tanulmanyok", "error", "Válassz ki egy PDF-fájlt.", studyId));
   const sql = requireSql();
   const studyRows = await sql.query("SELECT title FROM studies WHERE id=$1", [studyId]);
   if (!studyRows[0]?.title) redirect(destination("/admin/tanulmanyok", "error", "A tanulmány nem található.", studyId));
@@ -246,63 +251,95 @@ export async function uploadStudyPdfAction(formData: FormData) {
   try { prepared = await prepareStudyPdf(file, String(studyRows[0].title)); }
   catch (error) { redirect(destination("/admin/tanulmanyok", "error", error instanceof Error ? error.message : "A PDF feldolgozása nem sikerült.", studyId)); }
   try {
-    const versions = await sql.query("SELECT COALESCE(max(version_number),0)+1 AS next_version FROM study_documents WHERE study_id=$1", [studyId]);
+    const documentId = randomUUID();
     await persistWithOptionalPdf(prepared, {
       store: (pdf) => storePdf(pdf.buffer, studyId, pdf.filename),
       commit: (stored) => {
         if (!stored) throw new Error("Hiányzó PDF.");
-        return sql.transaction((transaction) => studyPdfQueries(transaction, studyId, randomUUID(), Number(versions[0].next_version), prepared, stored));
+        return sql.transaction((transaction) => [
+          ...studyPdfQueries(transaction, studyId, documentId, prepared, stored),
+          selectStudyPdfQuery(transaction, studyId, documentId, null, "draft"),
+        ]);
       },
       remove: removeUnusedPdf,
       onCleanupError: logPdfCleanupError,
     });
   } catch (error) {
     const duplicate = error instanceof Error && error.message.includes("sha256");
-    if (!duplicate) console.error("PDF storage or finalization failed", { studyId, error: error instanceof Error ? error.message : String(error) });
+    if (!duplicate) console.error("PDF storage or processing failed", { studyId, error: error instanceof Error ? error.message : String(error) });
     redirect(destination("/admin/tanulmanyok", "error", duplicate ? "Ugyanez a PDF már fel van töltve ehhez a tanulmányhoz." : "A PDF feldolgozása nem sikerült.", studyId));
   }
-  refreshPublicContent({ bibleLinks: true });
-  redirect(destination("/admin/tanulmanyok", "message", `${prepared.candidates.length} igehely felismerve. A HTML olvasási nézet elkészült, a PDF-verzió automatikusan véglegesítve.`, studyId));
+  revalidatePath("/admin/tanulmanyok");
+  redirect(destination("/admin/tanulmanyok", "message", "A PDF-verzió mentve. A webes előnézetet a PDF-verziók között nyithatod meg.", studyId));
+}
+
+export async function selectStudyPdfAction(formData: FormData) {
+  await requireAdmin();
+  const studyId = field(formData, "studyId");
+  const documentId = field(formData, "documentId");
+  const expectedDocumentId = field(formData, "expectedDocumentId") || null;
+  const status = field(formData, "status");
+  if (!isStudyVersionId(studyId) || !isStudyVersionId(documentId) ||
+      (expectedDocumentId && !isStudyVersionId(expectedDocumentId)) ||
+      (status !== "published" && status !== "draft")) {
+    redirect(destination("/admin/tanulmanyok", "error", "Érvénytelen PDF-verzió.", isStudyVersionId(studyId) ? studyId : undefined));
+  }
+
+  try {
+    const [, selected] = await requireSql().transaction((transaction) => [
+      transaction.query("SELECT id FROM studies WHERE id=$1 FOR UPDATE", [studyId]),
+      selectStudyPdfQuery(transaction, studyId, documentId, expectedDocumentId, status),
+    ]);
+    if (!selected.length) {
+      redirect(destination("/admin/tanulmanyok", "error", "A PDF vagy a tanulmány állapota közben megváltozott. Nyisd meg újra az előnézetet.", studyId));
+    }
+  } catch (error) {
+    rethrowFrameworkRedirect(error);
+    redirect(destination("/admin/tanulmanyok", "error", "A PDF-verzió kiválasztása nem sikerült.", studyId));
+  }
+
+  if (status === "published") refreshPublicContent({ bibleLinks: true });
+  else revalidatePath("/admin/tanulmanyok");
+  redirect(destination("/admin/tanulmanyok", "message",
+    status === "published" ? "A kiválasztott PDF-verzió közzétéve." : "A kiválasztott PDF-verzió a vázlathoz rendelve.", studyId));
 }
 
 export async function deleteStudyDocumentAction(formData: FormData) {
   await requireAdmin();
-  const studyId = field(formData, "studyId");
-  const documentId = field(formData, "documentId");
-  if (!studyId || !documentId) redirect(destination("/admin/tanulmanyok", "error", "Érvénytelen PDF-törlési kérés.", studyId));
+  const studyId = field(formData, "studyId").toLowerCase();
+  const documentId = field(formData, "documentId").toLowerCase();
+  if (!isStudyVersionId(studyId) || !isStudyVersionId(documentId)) redirect(destination("/admin/tanulmanyok", "error", "Érvénytelen PDF-törlési kérés."));
   if (formData.get("confirmed") !== "on") {
     redirect(destination("/admin/tanulmanyok", "error", "A PDF eltávolításához jelöld be a megerősítést.", studyId));
   }
 
   const sql = requireSql();
   try {
-    const rows = await sql.query(`
-      SELECT d.storage_kind, d.storage_key,
-        s.status, s.published_document_id::text
-      FROM study_documents d
-      JOIN studies s ON s.id = d.study_id
-      WHERE d.id = $1 AND d.study_id = $2
-    `, [documentId, studyId]);
-    const document = rows[0];
+    const [studies, , documents] = await sql.transaction((transaction) => [
+      transaction.query("SELECT status,published_document_id::text FROM studies WHERE id=$1 FOR UPDATE", [studyId]),
+      transaction.query(`UPDATE studies SET published_document_id=NULL,status='draft',reference_reviewed=false,updated_at=now()
+        WHERE id=$1 AND published_document_id=$2 AND EXISTS (SELECT 1 FROM study_documents WHERE id=$2 AND study_id=$1)`, [studyId, documentId]),
+      transaction.query("DELETE FROM study_documents WHERE id=$1 AND study_id=$2 RETURNING storage_kind,storage_key", [documentId, studyId]),
+    ]);
+    const document = documents[0];
     if (!document) {
       redirect(destination("/admin/tanulmanyok", "error", "A PDF nem található, vagy nem ehhez a tanulmányhoz tartozik.", studyId));
     }
 
-    const isPublishedDocument = String(document.published_document_id ?? "") === documentId;
     const publication = resolveStudyDocumentRemoval(
-      document.status === "published" ? "published" : "draft",
-      isPublishedDocument,
+      studies[0].status === "published" ? "published" : "draft",
+      studies[0].published_document_id === documentId,
     );
 
-    if (document.storage_kind === "blob") await deleteBlobPdf(String(document.storage_key));
-    await sql.query("DELETE FROM study_documents WHERE id=$1 AND study_id=$2", [documentId, studyId]);
-    if (isPublishedDocument) {
-      await sql.query(
-        "UPDATE studies SET status=$2,reference_reviewed=false,updated_at=now() WHERE id=$1",
-        [studyId, publication.status],
-      );
+    if (publication.downgraded) refreshPublicContent({ bibleLinks: true });
+    else revalidatePath("/admin/tanulmanyok");
+    if (document.storage_kind === "blob") {
+      try { await deleteBlobPdf(String(document.storage_key)); }
+      catch (error) {
+        console.error("Stored PDF could not be removed after deleting its version", { studyId, documentId, error });
+        redirect(destination("/admin/tanulmanyok", "error", "A PDF-verzió eltávolítva, de a tárhelyi fájl törlése nem sikerült.", studyId));
+      }
     }
-    refreshPublicContent({ bibleLinks: true });
     redirect(destination(
       "/admin/tanulmanyok",
       "message",

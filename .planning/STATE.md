@@ -3,15 +3,21 @@
 **Project:** Élő Víz
 **Current Phase:** 04
 **Current Phase Name:** Simple Bible Reader
-**Current Plan:** 04-27
-**Total Plans in Phase:** 26
+**Current Plan:** 04-28
+**Total Plans in Phase:** 27
 **Status:** Complete
-**Progress:** 100% (26/26 plans complete)
-**Last Activity:** 2026-12-07
-**Last Activity Description:** Kattintható igehelycím és teljes könyvnév
+**Progress:** 100% (27/27 plans complete)
+**Last Activity:** 2026-12-14
+**Last Activity Description:** Webes tanulmány-előnézet és PDF-verzió jóváhagyása
 **Paused At:** Következő termékfeladat
 
 ## Latest Implementation
+- **04-28 · Webes tanulmány-előnézet** — belépéshez kötött verziónézet a
+  szerkesztőségben. A feltöltött csere külön mentődik, az előnézetből
+  hagyható jóvá. 146 teszt, 10 izolált SQL-próba és mobil/asztali
+  végigpróbálás. Lásd `phases/04-simple-bible-reader/04-28-SUMMARY.md`.
+
+
 - **04-27 · Kattintható igehelycím** — teljes könyvnév és lenyitható címsor,
   nagyobb függőleges térköz a tanulmányi hivatkozások mezőjében.
   146 teszt és 320–1280 px-es böngészős ellenőrzés.
@@ -207,6 +213,6 @@
 
 ## Session
 
-**Last Date:** 2026-12-07T11:32:20+01:00
-**Stopped At:** Befejezett 04-27
+**Last Date:** 2026-12-14T07:55:13+01:00
+**Stopped At:** Befejezett 04-28
 **Resume File:** None

@@ -37,8 +37,8 @@ import {
   type ScriptureReferenceRange,
 } from "./scripture-references";
 import { parseStudyArticle } from "./study-article";
-import { getStudySeries } from "./study-series-repository";
-import type { SeriesPartKind } from './study-series-core';
+import { getPublicSeries, getStudySeries } from "./study-series-repository";
+import { publishedSeriesParts, type SeriesPartKind } from './study-series-core';
 
 type Row = Record<string, unknown>;
 
@@ -122,27 +122,29 @@ function mapVideo(row: Row): VideoSummary {
   };
 }
 
-const studiesQuery = `
-  SELECT s.id::text, s.slug, s.title, s.summary, s.seo_title, s.seo_description,
-    s.status, s.featured, s.sort_order, s.updated_at, d.id::text AS document_id,
-    d.original_filename,
-    COALESCE((
+const studyTopics = `COALESCE((
       SELECT jsonb_agg(jsonb_build_object(
         'id', t.id::text, 'slug', t.slug, 'title', t.title, 'description', t.description,
         'featured', t.featured, 'sort_order', t.sort_order
       ) ORDER BY st.sort_order, t.sort_order, t.title)
       FROM study_topics st JOIN topics t ON t.id = st.topic_id
       WHERE st.study_id = s.id AND t.status = 'published'
-    ), '[]'::jsonb) AS topics,
-    COALESCE((
+    ), '[]'::jsonb)`;
+
+const studyReferences = `COALESCE((
       SELECT jsonb_agg(jsonb_build_object(
         'id', r.id::text, 'label', r.display_label, 'osis_start', r.osis_start,
         'osis_end', r.osis_end, 'book_code', r.book_code, 'start_chapter', r.start_chapter,
         'start_verse', r.start_verse, 'end_chapter', r.end_chapter, 'end_verse', r.end_verse
       ) ORDER BY r.sort_order, r.created_at)
       FROM study_scripture_references r
-      WHERE r.study_id = s.id AND r.document_id = s.published_document_id
-    ), '[]'::jsonb) AS references
+      WHERE r.study_id = s.id AND r.document_id = d.id
+    ), '[]'::jsonb)`;
+
+const studiesQuery = `
+  SELECT s.id::text, s.slug, s.title, s.summary, s.seo_title, s.seo_description,
+    s.status, s.featured, s.sort_order, s.updated_at, d.id::text AS document_id,
+    d.original_filename, ${studyTopics} AS topics, ${studyReferences} AS references
   FROM studies s
   JOIN study_documents d ON d.id = s.published_document_id
   WHERE s.status = 'published'
@@ -232,14 +234,15 @@ export async function searchPublicCatalog(
   return searchBundledCatalog(query, topics, studies, videos, selectedKinds, scriptureFilter);
 }
 
+const studyRelationIds = `ARRAY(SELECT video_id::text FROM study_videos WHERE study_id=s.id ORDER BY sort_order) AS related_videos,
+    ARRAY(SELECT (CASE WHEN study_a_id=s.id THEN study_b_id ELSE study_a_id END)::text
+      FROM study_relations WHERE study_a_id=s.id OR study_b_id=s.id ORDER BY sort_order) AS related_studies`;
+
 const loadPublicStudyDetails = cachePublicContent("study-details", async (id: string) => {
   const sql = getSql();
   if (!sql) return null;
   const rows = await sql.query(`
-    SELECT d.article_content,
-      ARRAY(SELECT video_id::text FROM study_videos WHERE study_id=s.id ORDER BY sort_order) AS related_videos,
-      ARRAY(SELECT (CASE WHEN study_a_id=s.id THEN study_b_id ELSE study_a_id END)::text
-        FROM study_relations WHERE study_a_id=s.id OR study_b_id=s.id ORDER BY sort_order) AS related_studies
+    SELECT d.article_content, ${studyRelationIds}
     FROM studies s JOIN study_documents d ON d.id=s.published_document_id
     WHERE s.id=$1 AND s.status='published'`, [id]);
   const row = rows[0];
@@ -277,7 +280,6 @@ export const getStudyBySlug = cache(async (slug: string): Promise<StudyDetail | 
 
   const [details, series] = await Promise.all([loadPublicStudyDetails(study.id), getStudySeries(study.id)]);
   if (!details && getSql()) return null;
-  const { relatedStudyIds = [], relatedVideoIds = [] } = details ?? {};
   const article = details?.article ?? getDefaultStudyArticle(study.slug);
 
   return {
@@ -285,6 +287,13 @@ export const getStudyBySlug = cache(async (slug: string): Promise<StudyDetail | 
     article,
     series,
     references: sortScriptureReferencesInBibleOrder(study.references),
+    ...publicStudyRelations(study, studies, videos, details?.relatedStudyIds, details?.relatedVideoIds),
+  };
+});
+
+function publicStudyRelations(study: StudySummary, studies: StudySummary[], videos: VideoSummary[],
+  relatedStudyIds: string[] = [], relatedVideoIds: string[] = []) {
+  return {
     relatedStudies: relatedStudyIds.length
       ? studies.filter((candidate) => relatedStudyIds.includes(candidate.id))
       : [],
@@ -292,7 +301,54 @@ export const getStudyBySlug = cache(async (slug: string): Promise<StudyDetail | 
       ? videos.filter((video) => relatedVideoIds.includes(video.id))
       : videos.filter((video) => video.topics.some((topic) => study.topics.some((item) => item.id === topic.id))).slice(0, 3),
   };
-});
+}
+
+// The caller authenticates before invoking this loader. Only the reusable,
+// public catalogues below use a persistent cache.
+export async function getAdminStudyPreview(studyId: string, documentId: string) {
+  const sql = getSql();
+  if (!sql) return null;
+  const rows = await sql.query(`
+    SELECT s.id::text, s.slug, s.title, s.summary, s.status, s.published_document_id::text,
+      d.id::text AS document_id, d.original_filename, d.version_number, d.article_content,
+      ${studyTopics} AS topics, ${studyReferences} AS references, ${studyRelationIds},
+      series.slug AS series_slug, part.position, part.kind
+    FROM studies s
+    JOIN study_documents d ON d.study_id=s.id AND d.id=$2
+    LEFT JOIN study_series_parts part ON part.study_id=s.id
+    LEFT JOIN study_series series ON series.id=part.series_id AND series.status='published'
+    WHERE s.id=$1 AND d.extraction_status='complete'`, [studyId, documentId]);
+  const row = rows[0] as Row | undefined;
+  if (!row) return null;
+
+  const [study] = attachOtherTopicToUnassignedStudies([mapStudy(row)]);
+  const relatedStudyIds = jsonArray<string>(row.related_studies);
+  const [studies, videos, series] = await Promise.all([
+    relatedStudyIds.length ? listPublicStudies() : [],
+    listPublicVideos(),
+    row.series_slug ? getPublicSeries(String(row.series_slug)) : null,
+  ]);
+  const status = row.status === "published" ? "published" : "draft";
+  const activeDocumentId = row.published_document_id ? String(row.published_document_id) : null;
+  const detail: StudyDetail = {
+    ...study,
+    article: parseStudyArticle(row.article_content) ?? getDefaultStudyArticle(study.slug),
+    references: sortScriptureReferencesInBibleOrder(study.references),
+    ...publicStudyRelations(study, studies, videos, relatedStudyIds, jsonArray<string>(row.related_videos)),
+    series: series ? {
+      ...series,
+      parts: publishedSeriesParts([
+        ...series.parts.filter((part) => part.id !== study.id),
+        {
+          id: study.id, slug: study.slug, title: study.title, summary: study.summary,
+          position: Number(row.position), kind: row.kind === 'supplement' ? 'supplement' : 'lesson',
+          status: 'published', hasPublishedDocument: true,
+        },
+      ]),
+    } : null,
+  };
+  return { study: detail, status, activeDocumentId, versionNumber: Number(row.version_number) };
+}
 
 export const getVideoBySlug = cache(async (slug: string): Promise<VideoDetail | null> => {
   const [videos, studies] = await Promise.all([listPublicVideos(), listPublicStudies()]);

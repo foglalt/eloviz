@@ -57,7 +57,7 @@ export default async function AdminStudiesPage({ searchParams }: Props) {
       ? "nincs PDF"
       : study.hasPublishedDocument
         ? "véglegesítve"
-        : "nincs használható PDF";
+          : "PDF kiválasztásra vár";
 
     return {
       id: study.id,
@@ -102,7 +102,7 @@ export default async function AdminStudiesPage({ searchParams }: Props) {
             record={selected}
             showTitle={Boolean(selected)}
             featuredLabel="Kiemelt tanulmány"
-            statusHelp="Véglegesített PDF nélkül a tanulmány mentéskor automatikusan vázlat marad."
+            statusHelp="Kiválasztott PDF nélkül a tanulmány mentéskor vázlat marad."
           >
             {!selected ? <AdminStudyTitleAndPdf /> : null}
             <div className="field field--full">
@@ -174,11 +174,12 @@ export default async function AdminStudiesPage({ searchParams }: Props) {
       </AdminEditorPanel>
 
       {selected ? (
-        <section className="admin-panel">
+        <section className="admin-panel" id="pdf-verziok">
           <div className="admin-panel__heading">
             <div><p className="eyebrow">PDF-verziók</p><h2>PDF feltöltése</h2></div>
             <span>Legfeljebb 12 MB</span>
           </div>
+          {selected.status === "published" ? <p>Az új PDF külön verzióként mentődik. A cserét a webes előnézetből teheted közzé.</p> : null}
           <form action={uploadStudyPdfAction} className="upload-form">
             <input type="hidden" name="studyId" value={selected.id} />
             <input name="pdf" type="file" accept="application/pdf,.pdf" required />
@@ -199,14 +200,19 @@ export default async function AdminStudiesPage({ searchParams }: Props) {
                       <span>
                         {Math.round(document.byteSize / 1024)} kB ·{" "}
                         {document.extractionStatus === "complete"
-                          ? `${document.candidates.length} igehely · ${document.articleAvailable ? "HTML nézet elkészült · " : ""}automatikusan véglegesítve`
+                          ? `${document.candidates.length} igehely${document.articleAvailable ? " · HTML nézet elkészült" : ""}`
                           : "feldolgozás sikertelen"}
-                        {isPublishedDocument ? " · jelenlegi PDF" : ""}
+                        {isPublishedDocument ? selected.status === "published" ? " · közzétett verzió" : " · kiválasztva a vázlathoz" : " · külön verzió"}
                       </span>
                     </div>
                     <div className="document-history__actions">
+                      {document.extractionStatus === "complete" ? <Link className="document-link" prefetch={false}
+                        href={`/admin/tanulmanyok/elonezet/${selected.id}/${document.id}`} target="_blank" rel="noopener noreferrer">
+                        Webes előnézet ↗
+                      </Link> : null}
                       <Link
                         className="document-link"
+                        prefetch={false}
                         href={`/api/documents/${document.id}`}
                         target="_blank"
                         rel="noreferrer"
