@@ -25,3 +25,13 @@ status: passed
   olvasójában nyílt meg. Az iPhone 15 WebKit-próbán egy valódi lábjegyzet
   és egy rejtett válasz kinyitható volt. A próbafeltöltések az izolált
   adatbázisban tárolódtak. A mentés nem érintette az éles Blob tárhelyet.
+
+## Éles kiadás
+
+A `6a8f0b3` commit `dpl_HnLa4CQGTNMgfcMRPBcFGZNgzQcy` READY kiadása
+az `eloviz.hu` és a `www.eloviz.hu` domainen elérhető. A minta nyilvános
+tanulmány törzsének normalizált SHA-256 értéke egyezett az élesítés előtti
+értékkel. Az anonim előnézet HTTP 307, Location /admin és private/no-store.
+A belépett, módosítást végző ellenőrzés elkülönített Neon-ágon futott.
+A külön Playwright QA-munkamenet bezárása ellenőrizve. A Neon-ág lejáratra
+van beállítva.
