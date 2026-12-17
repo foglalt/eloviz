@@ -6,18 +6,21 @@ import { confirmNewsletterSubscription, requestNewsletterConfirmation } from "@/
 import { CONFIRMATION_MESSAGE } from "@/lib/newsletter-delivery-core";
 import { redirect } from "next/navigation";
 import { verifyNewsletterSignupHuman } from "@/lib/newsletter-human";
+import { newsletterDomainRejectsMail } from "@/lib/newsletter-email-domain";
 
 export type NewsletterActionState = {
   status: "idle" | "error" | "success";
   message: string;
+  emailErrorFor?: string;
 };
 
 export async function subscribeToNewsletterAction(
   _previousState: NewsletterActionState,
   formData: FormData,
 ): Promise<NewsletterActionState> {
+  const email = formData.get("email");
   const parsed = parseNewsletterSignup({
-    email: formData.get("email"),
+    email,
     consent: formData.get("consent"),
     website: formData.get("website"),
   });
@@ -26,12 +29,19 @@ export async function subscribeToNewsletterAction(
     if (parsed.reason === "bot") {
       return { status: "success", message: CONFIRMATION_MESSAGE };
     }
-    return { status: "error", message: parsed.message };
+    return {
+      status: "error",
+      message: parsed.message,
+      emailErrorFor: parsed.reason === "invalid" && typeof email === "string" ? email : undefined,
+    };
   }
 
   try {
     const human = await verifyNewsletterSignupHuman(formData.get("cf-turnstile-response"));
     if (!human.success) return { status: "error", message: human.message };
+    if (await newsletterDomainRejectsMail(parsed.email)) {
+      return { status: "error", message: "Az e-mail-cím domainje nem fogad levelet. Ellenőrizd a @ utáni részt.", emailErrorFor: String(email) };
+    }
     const requestHeaders = await headers();
     await requestNewsletterConfirmation(parsed.email, requestHeaders.get("x-vercel-forwarded-for") ?? requestHeaders.get("x-real-ip") ?? "local");
     return {

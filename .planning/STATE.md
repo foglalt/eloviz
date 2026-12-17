@@ -3,16 +3,18 @@
 **Project:** Élő Víz
 **Current Phase:** 04
 **Current Phase Name:** Simple Bible Reader
-**Current Plan:** 04-29
-**Total Plans in Phase:** 28
+**Current Plan:** 04-30
+**Total Plans in Phase:** 29
 **Status:** Complete
-**Progress:** 100% (28/28 plans complete)
+**Progress:** 100% (29/29 plans complete)
 **Last Activity:** 2026-12-17
-**Last Activity Description:** A tanulmányoldalak gyorsítótára és a statikus Biblia-nyitóoldal élesítve
+**Last Activity Description:** E-mail-domain ellenőrzése feliratkozáskor
 **Paused At:** Következő termékfeladat
 **Tesztelési döntés (2026-12-16):** Helyi teszt és próbaadat. Éles ellenőrzés csak külön kérésre.
 
 ## Latest Implementation
+- **04-30 · Hírlevél-domain ellenőrzése** — a biztosan hibás cím jelzése az e-mail-mezőnél, Neon- és Resend-hívás nélkül. Lásd `phases/04-simple-bible-reader/04-30-SUMMARY.md`.
+
 - **04-29 · Oldalgyorsítótár** — tanulmány- és sorozatrészletek az első
   megnyitástól cache-ben, statikus sorozatlista és Biblia-nyitóoldal.
   Egy SQL a sorozatkatalógushoz, meleg kérésekhez nulla. Helyben 146 teszt,
@@ -215,5 +217,5 @@
 ## Session
 
 **Last Date:** 2026-12-17
-**Stopped At:** Befejezett 04-29, éles kiadás a Vercelen visszaigazolva
-**Resume File:** 04-simple-bible-reader/04-29-VERIFICATION.md
+**Stopped At:** Befejezett 04-30, helyi ellenőrzések
+**Resume File:** 04-simple-bible-reader/04-30-VERIFICATION.md
