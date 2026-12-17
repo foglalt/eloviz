@@ -19,3 +19,9 @@ A régi első indexkérés hidegen kapta meg a sorozatadatokat. Az új változat
 - 146 teszt, TypeScript-ellenőrzés és produkciós build sikeres. A lintben nincs hiba, két korábbi, használatlan változóra vonatkozó figyelmeztetés maradt a `bible-repository.ts` fájlban.
 
 A tulajdonos a további ellenőrzéseket helyi futtatásra korlátozta. A repóban nincs időzített teszt. A Bibliaolvasó HTTP-próbája már az adatbázis-kapcsolat előkészítése előtt elutasítja a távoli URL-eket, és az átirányításokat sem követi. Az URL-ellenőrzést helyben, hálózati kérés nélkül próbáltuk ki.
+
+## Éles kiadás · 2026-12-17
+
+- A `97cbaa4` commit helyi ellenőrzése sikeres. Mind a 146 teszt lefutott, a TypeScript és a lint hibamentes. A lintben a két korábbi figyelmeztetés maradt.
+- A Vercel produkciós buildje `READY`, az `eloviz.hu` és a `www.eloviz.hu` egyaránt erre a commitra mutat. A buildnaplóban a Biblia nyitóoldala és a sorozatlista statikus, a tanulmány- és sorozatrészletek az első kéréskor állnak elő. [Vercel kiadás](https://vercel.com/majkis-projects-b57cb72e/eloviz/A1WmF4rX1BHTjdMkCX92zXrLLJnj)
+- A domain hozzárendelését a Vercel kezelői adataiból ellenőriztük. A kiadáskor az éles oldalra nem ment HTTP-próba, és éles fogyasztásmérés sem indult.
