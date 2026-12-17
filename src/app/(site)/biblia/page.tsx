@@ -7,12 +7,12 @@ import { bibleEdition, listBibleBooks } from "@/lib/bible-text";
 export const metadata: Metadata = { title: "Biblia – Károli 1908", description: "A revideált Károli Biblia (1908) könyvei és fejezetei, kapcsolódó bibliatanulmányokkal.", alternates: { canonical: "/biblia" } };
 const testaments = [["OT", "Ószövetség"], ["NT", "Újszövetség"]] as const;
 
-export default async function BiblePage({ searchParams }: { searchParams: Promise<{ hiba?: string }> }) {
-  const [books, query] = await Promise.all([listBibleBooks(), searchParams]);
+export default async function BiblePage() {
+  const books = await listBibleBooks();
   return <div className="page-shell bible-index">
     <header className="bible-index-header">
       <div><h1>Biblia</h1><p>{BIBLE_TRANSLATION_NAME}</p></div>
-      <BibleReferenceForm error={query.hiba ? "Az igeszakasz nem található. Ellenőrizd a könyvet, a fejezetet és a versszámot." : undefined} />
+      <BibleReferenceForm error="Az igeszakasz nem található. Ellenőrizd a könyvet, a fejezetet és a versszámot." />
     </header>
     <nav className="bible-testament-links" aria-label="Testamentumok">
       {testaments.map(([id, label]) => <a className="bible-tool" key={id} href={`#testament-${id}`}>{label}</a>)}

@@ -274,11 +274,13 @@ export async function getTopicBySlug(slug: string): Promise<TopicDetail | null> 
 }
 
 export const getStudyBySlug = cache(async (slug: string): Promise<StudyDetail | null> => {
-  const [studies, videos] = await Promise.all([listPublicStudies(), listPublicVideos()]);
+  const studies = await listPublicStudies();
   const study = studies.find((item) => item.slug === slug);
   if (!study) return null;
 
-  const [details, series] = await Promise.all([loadPublicStudyDetails(study.id), getStudySeries(study.id)]);
+  const [details, series, videos] = await Promise.all([
+    loadPublicStudyDetails(study.id), getStudySeries(study.id), listPublicVideos(),
+  ]);
   if (!details && getSql()) return null;
   const article = details?.article ?? getDefaultStudyArticle(study.slug);
 

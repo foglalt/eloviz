@@ -3,45 +3,46 @@
 **Project:** Élő Víz
 **Current Phase:** 04
 **Current Phase Name:** Simple Bible Reader
-**Current Plan:** 04-28
-**Total Plans in Phase:** 27
+**Current Plan:** 04-29
+**Total Plans in Phase:** 28
 **Status:** Complete
-**Progress:** 100% (27/27 plans complete)
-**Last Activity:** 2026-12-14
-**Last Activity Description:** Webes tanulmány-előnézet és PDF-verzió jóváhagyása
-**Paused At:** Következő termékfeladat
+**Progress:** 100% (28/28 plans complete)
+**Last Activity:** 2026-12-16
+**Last Activity Description:** Tanulmányoldalak gyorsítótára és statikus Biblia-nyitóoldal
+**Paused At:** A gyorsítótárazási módosítás elkészült helyben, éles kiadás előtt
+**Tesztelési döntés (2026-12-16):** Helyi teszt és próbaadat. Éles ellenőrzés csak külön kérésre.
 
 ## Latest Implementation
+- **04-29 · Oldalgyorsítótár** — tanulmány- és sorozatrészletek az első
+  megnyitástól cache-ben, statikus sorozatlista és Biblia-nyitóoldal.
+  Egy SQL a sorozatkatalógushoz, meleg kérésekhez nulla. Helyben 146 teszt,
+  build és szerkesztési próbák. Lásd `phases/04-simple-bible-reader/04-29-SUMMARY.md`.
+
 - **04-28 · Webes tanulmány-előnézet** — belépéshez kötött verziónézet a
   szerkesztőségben. A feltöltött csere külön mentődik, az előnézetből
   hagyható jóvá. 146 teszt, 10 izolált SQL-próba és mobil/asztali
   végigpróbálás. Lásd `phases/04-simple-bible-reader/04-28-SUMMARY.md`.
-
 
 - **04-27 · Kattintható igehelycím** — teljes könyvnév és lenyitható címsor,
   nagyobb függőleges térköz a tanulmányi hivatkozások mezőjében.
   146 teszt és 320–1280 px-es böngészős ellenőrzés.
   Lásd `phases/04-simple-bible-reader/04-27-SUMMARY.md`.
 
-
 - **04-26 · Könyv-, fejezet- és versválasztó** — az igeablakban gépelés
   nélküli, háromlépéses választás, teljes fejezet és tanulmányi hivatkozások.
   Statikus, késleltetve töltődő Károli-index. 145 teszt és 320–1280 px-es
   böngészős ellenőrzés. Lásd `phases/04-simple-bible-reader/04-26-SUMMARY.md`.
-
 
 - **04-25 · Teljes fejezet az igeablakban** — a hivatkozott vers körüli
   fejezetek olvashatók a tanulmány melletti olvasóban. A kijelöléshez ugrás,
   mobil és asztali görgetés, 145 teszt, lint és build ellenőrizve.
   Lásd `phases/04-simple-bible-reader/04-25-SUMMARY.md`.
 
-
 - **04-24 · Olvashatóbb Biblia és igeablak** — tömörebb könyvtár és fejezetválasztó,
   19,2–22,08 px-es Biblia-szöveg, telefonon teljes képernyős és külön görgethető
   igeablak, asztalon szélesebb Biblia-oldalsáv. 145 teszt, lint, build és mobil/
   asztali böngésző ellenőrzés sikeres. Éles `a40b609`, a fejezet ismételt kérése Vercel HIT.
   Lásd `phases/04-simple-bible-reader/04-24-SUMMARY.md`.
-
 
 - **04-23 · Neon futtatási költség** — az éles végpont 0,25–0,5 CU és
   300 mp automatikus alvás. Ellenőrzött csomagolt Károli-szöveg, publikáláskor
@@ -213,6 +214,6 @@
 
 ## Session
 
-**Last Date:** 2026-12-14T07:55:13+01:00
-**Stopped At:** Befejezett 04-28
-**Resume File:** None
+**Last Date:** 2026-12-16
+**Stopped At:** Befejezett 04-29, helyben ellenőrizve
+**Resume File:** 04-simple-bible-reader/04-29-VERIFICATION.md

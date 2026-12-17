@@ -25,6 +25,7 @@ export function CatalogSearchResults({ heading, items }: SearchResultGroupProps)
         {items.map((item) => (
           <Link
             className="search-result"
+            prefetch={item.kind === "study" ? false : undefined}
             href={`${resultPaths[item.kind]}/${item.slug}`}
             key={`${item.kind}:${item.id}`}
           >

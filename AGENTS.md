@@ -4,6 +4,7 @@
 - A ritkán változó nyilvános tartalom előállított adatból vagy tartós gyorsítótárból jöjjön. Vondd össze az azonos olvasásokat, csak a szükséges mezőket kérd le. A gyorsítótár kulcskészletét a publikált adatok határozzák meg.
 - Publikálás, módosítás és visszavonás után ürítsd az érintett gyorsítótárat. Fiókadatok, jogosultságok és személyes állapot az aktuális kéréshez kötődnek. Nyilvános adatcache-be ilyen adat nem kerülhet.
 - Jelentős optimalizálásnál mérj előtte és utána. Rögzítsd a lekérdezésszámot vagy a cache-találatokat, a válaszidőt és a hozzáférési szabályok ellenőrzését.
+- A fejlesztési teszteket, böngészős próbákat és teljesítményméréseket helyben futtasd, helyi próbaadatokkal. Az éles Élő Víz URL-jeit és az éles Neon-adatbázist tesztekkel ne hívd meg. Rutinszerű, időzített és kiadás utáni éles ellenőrzést a következő hetekben csak a tulajdonos külön kérésére indíts.
 
 # Codex Memory Autopilot Rules
 

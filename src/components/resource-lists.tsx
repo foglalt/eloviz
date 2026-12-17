@@ -15,7 +15,7 @@ export function TopicRows({ topics }: { topics: TopicSummary[] }) {
 export function StudyRows({ studies }: { studies: StudySummary[] }) {
   if (!studies.length) return <p className="empty-state">Ehhez a válogatáshoz még nincs közzétett tanulmány.</p>;
   return <div className="resource-list">{studies.map((study) => (
-    <Link className="resource-item" href={`/tanulmanyok/${study.slug}`} key={study.id}>
+    <Link className="resource-item" prefetch={false} href={`/tanulmanyok/${study.slug}`} key={study.id}>
       <span><h3>{study.title}</h3><span className="tag-list">{study.topics.map((topic) => <span className="tag" key={topic.id}>{topic.title}</span>)}</span></span>
       <span className="resource-item__summary"><span className="preview-description">{study.summary}</span><span className="meta-line">{study.references.slice(0, 2).map((reference) => <span key={reference.osisStart}>{reference.label}</span>)}</span></span>
     </Link>

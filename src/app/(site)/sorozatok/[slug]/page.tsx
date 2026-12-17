@@ -8,8 +8,12 @@ import { absoluteSiteUrl } from "@/lib/site-config";
 import { seriesCountLabel, seriesPartGroups, seriesPartLabel } from '@/lib/study-series-core';
 import { SeriesChapterList } from '@/components/series-chapter-list';
 
-export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ slug: string }> };
+
+export function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const series = await getPublicSeries((await params).slug);
   return series ? {
@@ -48,7 +52,7 @@ export default async function SeriesDetailPage({ params }: Props) {
       </div>
       <div className="series-detail__introduction"><p className="lead">{series.description}</p>
         <div className="series-detail__actions">
-        {lessons.length ? <Link className="button" href={`/tanulmanyok/${lessons[0].slug}`}>Olvasás elkezdése →</Link> : null}
+        {lessons.length ? <Link className="button" prefetch={false} href={`/tanulmanyok/${lessons[0].slug}`}>Olvasás elkezdése →</Link> : null}
         {series.sourceUrl ? <a className="text-link" href={series.sourceUrl} target="_blank" rel="noopener noreferrer">Eredeti forrás</a> : null}
         </div>
       </div>

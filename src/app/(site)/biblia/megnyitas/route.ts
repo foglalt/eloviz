@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
       destination = bibleChapterPath(book.slug, chapter);
     }
   }
-  const response = NextResponse.redirect(new URL(destination ?? "/biblia?hiba=1", request.url), 303);
+  const response = NextResponse.redirect(new URL(destination ?? "/biblia#bible-reference-error", request.url), 303);
   response.headers.set("X-Robots-Tag", "noindex");
   return response;
 }

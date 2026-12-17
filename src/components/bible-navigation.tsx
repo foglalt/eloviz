@@ -6,10 +6,10 @@ export function BibleReferenceForm({ error, compact = false }: { error?: string;
   return <form className="bible-reference-form" action="/biblia/megnyitas" method="get">
     <label htmlFor="bible-reference">Ugrás igehelyhez</label>
     <div>
-      <input id="bible-reference" name="q" placeholder="Pl. Jn 3:16 vagy Jn 3" maxLength={100} required aria-describedby={error ? "bible-reference-error" : undefined} />
+      <input id="bible-reference" name="q" placeholder="Pl. Jn 3:16 vagy Jn 3" maxLength={100} required />
       <button className={compact ? "bible-tool" : "button"} type="submit">{compact ? "Ugrás" : "Megnyitás"}</button>
     </div>
-    {error ? <p id="bible-reference-error" role="alert">{error}</p> : null}
+    {error ? <p id="bible-reference-error" role="alert" tabIndex={-1}>{error}</p> : null}
   </form>;
 }
 

@@ -51,7 +51,7 @@ export function StudyDetailView({ study, preview = false }: { study: StudyDetail
               <ul>
                 {study.relatedStudies.map((relatedStudy) => (
                   <li key={relatedStudy.id}>
-                    <Link className="text-link" href={`/tanulmanyok/${relatedStudy.slug}`}>
+                    <Link className="text-link" prefetch={false} href={`/tanulmanyok/${relatedStudy.slug}`}>
                       {relatedStudy.title}
                     </Link>
                   </li>

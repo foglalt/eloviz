@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
 
-const base = process.env.BIBLE_VERIFICATION_BASE_URL ?? "http://localhost:3010";
+const localHosts = ["localhost", "127.0.0.1", "[::1]"];
+const base = new URL(process.env.BIBLE_VERIFICATION_BASE_URL ?? "http://localhost:3010");
+if (!["http:", "https:"].includes(base.protocol) || !localHosts.includes(base.hostname)) {
+  throw new Error("Bible reader verification requires a loopback URL.");
+}
 if (!process.env.DATABASE_URL || !process.env.BIBLE_VERIFICATION_BRANCH_HOST) throw new Error("An explicitly selected isolated branch is required.");
 const host = new URL(process.env.DATABASE_URL).hostname;
 assert.equal(host, process.env.BIBLE_VERIFICATION_BRANCH_HOST);
@@ -14,7 +18,11 @@ const prefix=`bible-probe-${randomUUID()}`;
 const slugs=ids.map((_,index)=>`${prefix}-${index}`);
 const studyLabels=["Ellenőrzés: átfedő versek","Ellenőrzés: fejezethatár","Ellenőrzés: régi PDF","Ellenőrzés: piszkozat","Ellenőrzés: PDF nélkül"];
 
-async function page(path:string) { const response=await fetch(`${base}${path}`); assert.equal(response.status,200,path); return response.text(); }
+function fetchLocal(path: string) {
+  return fetch(`${base.origin}${path}`, { redirect: "manual" });
+}
+
+async function page(path:string) { const response=await fetchLocal(path); assert.equal(response.status,200,path); return response.text(); }
 function verseBlock(html:string,number:number) {
   const start=html.indexOf(`id="vers-${number}"`);
   assert.ok(start>=0,`Verse ${number} must be rendered.`);
@@ -62,11 +70,13 @@ try {
   await sql.query("UPDATE studies SET status='draft' WHERE id=$1",[ids[0]]);
   assert.equal((await page("/biblia/karoli-1908/janos/3")).includes(`/tanulmanyok/${slugs[0]}`),false);
   console.log("Inclusive, overlapping and cross-chapter ranges; deduplication; draft, missing-PDF and obsolete-revision exclusions; reverse links and immediate unpublication passed through real rendered routes.");
-  for (const path of ["/biblia/karoli-1908/ismeretlen/1","/biblia/karoli-1908/janos/22","/biblia/karoli-1908/janos/01"]) assert.equal((await fetch(`${base}${path}`)).status,404,path);
-  for(const [query,destination] of [["q=Jn+3%3A16","/biblia/karoli-1908/janos/3#vers-16"],["q=Jn+99%3A1","/biblia?hiba=1"],["konyv=zsoltarok&fejezet=119","/biblia/karoli-1908/zsoltarok/119"],["q=1M%C3%B3z+1%3A31-2%3A3","/biblia/karoli-1908/1mozes/1#vers-31"]]) {
-    const response=await fetch(`${base}/biblia/megnyitas?${query}`,{redirect:"manual"});
+  for (const path of ["/biblia/karoli-1908/ismeretlen/1","/biblia/karoli-1908/janos/22","/biblia/karoli-1908/janos/01"]) assert.equal((await fetchLocal(path)).status,404,path);
+  for(const [query,destination] of [["q=Jn+3%3A16","/biblia/karoli-1908/janos/3#vers-16"],["q=Jn+99%3A1","/biblia#bible-reference-error"],["konyv=zsoltarok&fejezet=119","/biblia/karoli-1908/zsoltarok/119"],["q=1M%C3%B3z+1%3A31-2%3A3","/biblia/karoli-1908/1mozes/1#vers-31"]]) {
+    const response=await fetchLocal(`/biblia/megnyitas?${query}`);
     assert.equal(response.status,303);
-    assert.equal(response.headers.get("location"),`${base}${destination}`);
+    const location = new URL(response.headers.get("location") ?? "", base.origin);
+    assert.ok(localHosts.includes(location.hostname));
+    assert.equal(location.pathname + location.search + location.hash,destination);
   }
   const sitemap=await page("/sitemap.xml");
   assert.equal((sitemap.match(/\/biblia\/karoli-1908\/[^/]+\/\d+<\/loc>/g)??[]).length,1189);

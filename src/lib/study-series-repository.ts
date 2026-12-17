@@ -42,20 +42,28 @@ function mapPart(row: Row): SeriesPart {
 async function loadSeries(publicOnly: boolean): Promise<StudySeries[]> {
   const sql = getSql();
   if (!sql) return [];
-  const [seriesRows, partRows] = await Promise.all([
-    sql.query(`SELECT id::text, slug, title, description, author, source_url, status, updated_at, updated_at::text AS revision
-      FROM study_series WHERE NOT $1::boolean OR status='published' ORDER BY title`, [publicOnly]),
-    sql.query(`SELECT s.id::text, s.slug, s.title, s.summary, s.status,
-      (d.id IS NOT NULL) AS has_published_document,
-      p.series_id::text, p.position, p.kind
-      FROM study_series_parts p JOIN studies s ON s.id=p.study_id
+  const seriesRows = await sql.query(`
+    WITH visible_series AS (
+      SELECT id, slug, title, description, author, source_url, status, updated_at
+      FROM study_series WHERE NOT $1::boolean OR status='published'
+    ), visible_parts AS (
+      SELECT s.id::text, s.slug, s.title, s.summary, s.status, (d.id IS NOT NULL) AS has_published_document,
+        p.series_id, p.position, p.kind
+      FROM study_series_parts p
+      JOIN visible_series series ON series.id=p.series_id
+      JOIN studies s ON s.id=p.study_id
       LEFT JOIN study_documents d ON d.id=s.published_document_id AND d.study_id=s.id AND d.extraction_status='complete'
-      JOIN study_series series ON series.id=p.series_id
-      WHERE NOT $1::boolean OR (series.status='published' AND s.status='published' AND d.id IS NOT NULL)
-      ORDER BY p.kind, p.position`, [publicOnly]),
-  ]);
+      WHERE NOT $1::boolean OR (s.status='published' AND d.id IS NOT NULL)
+    ), part_lists AS (
+      SELECT series_id, jsonb_agg(to_jsonb(p) - 'series_id' ORDER BY kind, position) AS items
+      FROM visible_parts p GROUP BY series_id
+    )
+    SELECT series.id::text, series.slug, series.title, series.description, series.author, series.source_url,
+      series.status, series.updated_at, series.updated_at::text AS revision, COALESCE(part_lists.items, '[]'::jsonb) AS parts
+    FROM visible_series series LEFT JOIN part_lists ON part_lists.series_id=series.id
+    ORDER BY series.title`, [publicOnly]);
   return (seriesRows as Row[]).map((row) => {
-    const parts = (partRows as Row[]).filter((part) => part.series_id === row.id).map(mapPart);
+    const parts = (row.parts as Row[]).map(mapPart);
     return {
       id: String(row.id), slug: String(row.slug), title: String(row.title),
       description: String(row.description), author: String(row.author ?? ''),

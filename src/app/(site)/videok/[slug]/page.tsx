@@ -85,7 +85,7 @@ export default async function VideoPage({ params }: Props) {
               <ul>
                 {video.relatedStudies.map((study) => (
                   <li key={study.id}>
-                    <Link className="text-link" href={`/tanulmanyok/${study.slug}`}>
+                    <Link className="text-link" prefetch={false} href={`/tanulmanyok/${study.slug}`}>
                       {study.title}
                     </Link>
                   </li>
