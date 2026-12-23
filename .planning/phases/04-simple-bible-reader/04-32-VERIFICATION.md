@@ -6,3 +6,4 @@
 - A helyi PostgreSQL-próba elfogadta az egyetlen cikk frissítését, egyező PDF-ellenőrző összeggel és nyers szöveggel. Az elavult azonosítókkal és korábbi tartalommal küldött ismétlés nulla sort módosított.
 - A közzétett 8. lecke azonos PDF-jét egy feltételes SQL-utasítással javítottuk. A mentés a helyi ideiglenes könyvtárban `eloviz-cache-qa-20261216/lesson8-production-before-line-breaks.json`. A frissítés visszatérő adatai azonos PDF-et, időbélyeget és nyers szöveget igazoltak. Éles HTTP-próba nem futott.
 - 151 helyi teszt, a produkciós build, a TypeScript-ellenőrzés és a lint sikeres. A lintben két korábbi figyelmeztetés maradt.
+- A Vercel produkciós `0926c52` kiadása `READY`, az `eloviz.hu` és a `www.eloviz.hu` hozzá van rendelve. Ezt a Vercel kiadási adatai igazolták. [Vercel kiadás](https://vercel.com/majkis-projects-b57cb72e/eloviz/6kpQx9p5Xzj8Qrxv55oxHpUcGQXk)
