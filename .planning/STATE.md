@@ -3,28 +3,26 @@
 **Project:** Élő Víz
 **Current Phase:** 04
 **Current Phase Name:** Simple Bible Reader
-**Current Plan:** 04-30
-**Total Plans in Phase:** 29
+**Current Plan:** 04-31
+**Total Plans in Phase:** 30
 **Status:** Complete
-**Progress:** 100% (29/29 plans complete)
-**Last Activity:** 2026-12-17
-**Last Activity Description:** E-mail-domain ellenőrzése feliratkozáskor
+**Progress:** 100% (30/30 plans complete)
+**Last Activity:** 2026-12-23
+**Last Activity Description:** Téma létrehozása a tanulmányűrlapról
 **Paused At:** Következő termékfeladat
 **Tesztelési döntés (2026-12-16):** Helyi teszt és próbaadat. Éles ellenőrzés csak külön kérésre.
 
 ## Latest Implementation
+- **04-31 · Téma hozzáadása a tanulmányűrlapon** — felugró szerkesztő, az új téma azonnal kijelölve, a tanulmány mezői és a PDF megmaradnak. Lásd `phases/04-simple-bible-reader/04-31-SUMMARY.md`.
 - **04-30 · Hírlevél-domain ellenőrzése** — a biztosan hibás cím jelzése az e-mail-mezőnél, Neon- és Resend-hívás nélkül. Lásd `phases/04-simple-bible-reader/04-30-SUMMARY.md`.
-
 - **04-29 · Oldalgyorsítótár** — tanulmány- és sorozatrészletek az első
   megnyitástól cache-ben, statikus sorozatlista és Biblia-nyitóoldal.
   Egy SQL a sorozatkatalógushoz, meleg kérésekhez nulla. Helyben 146 teszt,
   build és szerkesztési próbák. Lásd `phases/04-simple-bible-reader/04-29-SUMMARY.md`.
-
 - **04-28 · Webes tanulmány-előnézet** — belépéshez kötött verziónézet a
   szerkesztőségben. A feltöltött csere külön mentődik, az előnézetből
   hagyható jóvá. 146 teszt, 10 izolált SQL-próba és mobil/asztali
   végigpróbálás. Lásd `phases/04-simple-bible-reader/04-28-SUMMARY.md`.
-
 - **04-27 · Kattintható igehelycím** — teljes könyvnév és lenyitható címsor,
   nagyobb függőleges térköz a tanulmányi hivatkozások mezőjében.
   146 teszt és 320–1280 px-es böngészős ellenőrzés.
@@ -216,6 +214,6 @@
 
 ## Session
 
-**Last Date:** 2026-12-17
-**Stopped At:** Befejezett 04-30, helyben ellenőrizve és élesítve
-**Resume File:** 04-simple-bible-reader/04-30-VERIFICATION.md
+**Last Date:** 2026-12-23T15:34:43+01:00
+**Stopped At:** Befejezett 04-31, helyben ellenőrizve
+**Resume File:** 04-simple-bible-reader/04-31-VERIFICATION.md

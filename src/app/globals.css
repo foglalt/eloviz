@@ -483,6 +483,11 @@ details[open] > summary.bible-tool::after { margin-top: .15rem; transform: rotat
 .admin-modal__card p { margin: 7px 0 0; color: var(--muted); font-size: .86rem; line-height: 1.55; }
 .admin-modal__card .button { margin-top: 20px; }
 .admin-saving-dialog { cursor: wait; }
+.admin-topic-add { justify-self: start; }
+.admin-topic-dialog { max-height: calc(100dvh - 32px); padding: clamp(16px, 5vw, 26px); overflow: auto; overscroll-behavior: contain; background: white; }
+.admin-topic-dialog h2 { margin: 0 0 18px; font-family: var(--font-body), sans-serif; font-size: 1.25rem; }
+.admin-topic-dialog .field + .field, .admin-topic-dialog .admin-notice { margin-top: 14px; }
+.admin-topic-dialog textarea { min-height: 100px; }
 .admin-spinner { width: 30px; height: 30px; border: 3px solid #cfe3dd; border-top-color: var(--teal); border-radius: 50%; animation: admin-spin .8s linear infinite; }
 .admin-success-mark { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 50%; background: #dff1e8; color: #176b55; font-size: 1.1rem; font-weight: 900; }
 .admin-stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }

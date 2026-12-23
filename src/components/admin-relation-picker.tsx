@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 
-type RelationOption = {
+export type RelationOption = {
   id: string;
   label: string;
 };
@@ -13,6 +13,7 @@ type Props = {
   selectedIds?: string[];
   searchLabel: string;
   emptyLabel: string;
+  search?: { query: string; setQuery: (value: string) => void };
 };
 
 export function AdminRelationPicker({
@@ -21,10 +22,12 @@ export function AdminRelationPicker({
   selectedIds = [],
   searchLabel,
   emptyLabel,
+  search,
 }: Props) {
   const searchId = useId();
   const listId = useId();
-  const [query, setQuery] = useState("");
+  const [localQuery, setLocalQuery] = useState("");
+  const { query, setQuery } = search ?? { query: localQuery, setQuery: setLocalQuery };
   const normalizedQuery = query.trim().toLocaleLowerCase("hu-HU");
   const matches = (option: RelationOption) =>
     !normalizedQuery

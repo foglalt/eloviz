@@ -9,6 +9,7 @@ import { AdminStudyForm, AdminStudyTitleAndPdf } from "@/components/admin-study-
 import { AdminFormSubmit } from "@/components/admin-form-submit";
 import { AdminRelationPicker } from "@/components/admin-relation-picker";
 import { AdminStudySeriesFields } from "@/components/admin-study-series-fields";
+import { AdminStudyTopicsPicker } from "@/components/admin-study-topics-picker";
 import { getSeriesDefaultTopicIds, listAdminSeries } from "@/lib/study-series-repository";
 import { nextSeriesPosition } from '@/lib/study-series-core';
 import { isAdminAuthenticated } from "@/lib/admin-auth";
@@ -138,16 +139,12 @@ export default async function AdminStudiesPage({ searchParams }: Props) {
                     </span>
                   </span>
                 </legend>
-                <AdminRelationPicker
-                  key={`topics-${selected?.id ?? "new"}`}
-                  name="topicIds"
+                <AdminStudyTopicsPicker
                   options={topics.map((topic) => ({
                     id: topic.id,
                     label: topic.title,
                   }))}
                   selectedIds={selected?.topics.map((item) => item.id) ?? defaultTopicIds}
-                  searchLabel="Témák szűrése"
-                  emptyLabel="Nincs ilyen téma."
                 />
               </fieldset>
               <fieldset className="field relation-field">

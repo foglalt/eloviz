@@ -2,7 +2,7 @@
 
 import { randomUUID } from "node:crypto";
 import { headers } from "next/headers";
-import { revalidatePath, updateTag } from "next/cache";
+import { revalidatePath, revalidateTag, updateTag } from "next/cache";
 import { BIBLE_STUDY_LINKS_TAG, PUBLIC_CONTENT_TAG } from "@/lib/public-content-cache";
 import { redirect } from "next/navigation";
 import {
@@ -85,6 +85,34 @@ export async function logoutAction() {
   redirect("/admin?message=Sikeresen+kiléptél.");
 }
 
+function insertTopic(sql: ReturnType<typeof requireSql>, topic: ReturnType<typeof topicInputSchema.parse>) {
+  return sql.query(`INSERT INTO topics(slug,title,description,seo_title,seo_description,status,featured,sort_order,published_at) VALUES($1,$2,$3,NULLIF($4,''),NULLIF($5,''),$6,$7,$8,CASE WHEN $6='published' THEN now() END) RETURNING id::text,title`, [topic.slug, topic.title, topic.description, topic.seoTitle, topic.seoDescription, topic.status, topic.featured, topic.sortOrder]);
+}
+
+export type StudyTopicState = { error: string } | { option: { id: string; label: string } };
+
+export async function createStudyTopicAction(formData: FormData): Promise<StudyTopicState> {
+  if (!(await isAdminAuthenticated())) return { error: "A munkamenet lejárt. Jelentkezz be újra egy külön lapon." };
+  const title = field(formData, "title");
+  const parsed = topicInputSchema.safeParse({
+    title, slug: slugifyHungarian(title), description: field(formData, "description"),
+    status: "published", featured: false, sortOrder: 0,
+  });
+  if (!parsed.success) return { error: validationMessage(parsed.error.issues) };
+
+  try {
+    const [row] = await insertTopic(requireSql(), parsed.data);
+    // A new empty topic can refresh lazily without rerendering the editor.
+    revalidateTag(PUBLIC_CONTENT_TAG, "max");
+    return { option: { id: String(row.id), label: String(row.title) } };
+  } catch (error) {
+    if ((error as { code?: string } | null)?.code === "23505") {
+      return { error: "Már van ilyen nevű téma. Válaszd ki a listából, vagy adj meg másik címet." };
+    }
+    return { error: "A téma mentése nem sikerült. Próbáld újra." };
+  }
+}
+
 export async function saveTopicAction(formData: FormData) {
   await requireAdmin();
   const id = field(formData, "id") || undefined;
@@ -100,7 +128,7 @@ export async function saveTopicAction(formData: FormData) {
   try {
     const rows = id
       ? await sql.query(`UPDATE topics SET slug=$2,title=$3,description=$4,seo_title=NULLIF($5,''),seo_description=NULLIF($6,''),status=$7,featured=$8,sort_order=$9,updated_at=now(),published_at=CASE WHEN $7='published' THEN COALESCE(published_at,now()) ELSE published_at END WHERE id=$1 RETURNING id::text`, [id, parsed.data.slug, parsed.data.title, parsed.data.description, parsed.data.seoTitle, parsed.data.seoDescription, parsed.data.status, parsed.data.featured, parsed.data.sortOrder])
-      : await sql.query(`INSERT INTO topics(slug,title,description,seo_title,seo_description,status,featured,sort_order,published_at) VALUES($1,$2,$3,NULLIF($4,''),NULLIF($5,''),$6,$7,$8,CASE WHEN $6='published' THEN now() END) RETURNING id::text`, [parsed.data.slug, parsed.data.title, parsed.data.description, parsed.data.seoTitle, parsed.data.seoDescription, parsed.data.status, parsed.data.featured, parsed.data.sortOrder]);
+      : await insertTopic(sql, parsed.data);
     refreshPublicContent();
     redirect(destination("/admin/temak", "message", "A téma mentve.", String(rows[0].id)));
   } catch (error) {
