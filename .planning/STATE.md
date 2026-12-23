@@ -3,16 +3,17 @@
 **Project:** Élő Víz
 **Current Phase:** 04
 **Current Phase Name:** Simple Bible Reader
-**Current Plan:** 04-31
-**Total Plans in Phase:** 30
+**Current Plan:** 04-32
+**Total Plans in Phase:** 31
 **Status:** Complete
-**Progress:** 100% (30/30 plans complete)
+**Progress:** 100% (31/31 plans complete)
 **Last Activity:** 2026-12-23
-**Last Activity Description:** Téma létrehozása a tanulmányűrlapról
+**Last Activity Description:** Kézi sortörések megőrzése a PDF-es tanulmányokban
 **Paused At:** Következő termékfeladat
 **Tesztelési döntés (2026-12-16):** Helyi teszt és próbaadat. Éles ellenőrzés csak külön kérésre.
 
 ## Latest Implementation
+- **04-32 · Kézi sortörések** — Google Docs PDF-ből a listaelemek és bekezdések megtartják a kézi töréseket. A 8. lecke webes változata frissült. Lásd `phases/04-simple-bible-reader/04-32-SUMMARY.md`.
 - **04-31 · Téma hozzáadása a tanulmányűrlapon** — felugró szerkesztő, az új téma azonnal kijelölve, a tanulmány mezői és a PDF megmaradnak. Lásd `phases/04-simple-bible-reader/04-31-SUMMARY.md`.
 - **04-30 · Hírlevél-domain ellenőrzése** — a biztosan hibás cím jelzése az e-mail-mezőnél, Neon- és Resend-hívás nélkül. Lásd `phases/04-simple-bible-reader/04-30-SUMMARY.md`.
 - **04-29 · Oldalgyorsítótár** — tanulmány- és sorozatrészletek az első
@@ -214,6 +215,6 @@
 
 ## Session
 
-**Last Date:** 2026-12-23T15:34:43+01:00
-**Stopped At:** Befejezett 04-31, helyben ellenőrizve és élesítve
-**Resume File:** 04-simple-bible-reader/04-31-VERIFICATION.md
+**Last Date:** 2026-12-23
+**Stopped At:** Befejezett 04-32, helyben ellenőrizve
+**Resume File:** 04-simple-bible-reader/04-32-VERIFICATION.md

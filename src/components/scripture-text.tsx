@@ -6,12 +6,17 @@ import { findStudyFootnoteMarkers, type StudyFootnote as Footnote } from "@/lib/
 import { StudyFootnote } from "./study-footnote";
 import { StudySpoiler } from "./study-spoiler";
 
+function renderLineBreaks(text: string) {
+  if (!text.includes("\n")) return text;
+  return text.split("\n").map((line, index) => <Fragment key={index}>{index > 0 ? <br /> : null}{line}</Fragment>);
+}
+
 function EmphasizedSlice({ text, boldRanges, start, end }: { text: string; boldRanges: BoldRange[]; start: number; end: number }) {
   const ranges = boldRanges.filter((range) => range.end > start && range.start < end)
     .map((range) => ({ start: Math.max(start, range.start), end: Math.min(end, range.end) }));
   return <>{ranges.map((range, index) => <Fragment key={range.start}>
-    {text.slice(ranges[index - 1]?.end ?? start, range.start)}<strong>{text.slice(range.start, range.end)}</strong>
-  </Fragment>)}{text.slice(ranges.at(-1)?.end ?? start, end)}</>;
+    {renderLineBreaks(text.slice(ranges[index - 1]?.end ?? start, range.start))}<strong>{renderLineBreaks(text.slice(range.start, range.end))}</strong>
+  </Fragment>)}{renderLineBreaks(text.slice(ranges.at(-1)?.end ?? start, end))}</>;
 }
 
 function PassageSlice({ text, boldRanges, mentions, start, end }: { text: string; boldRanges: BoldRange[]; mentions: ReturnType<typeof findScriptureReferenceMentions>; start: number; end: number }) {

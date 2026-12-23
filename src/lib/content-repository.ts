@@ -36,7 +36,7 @@ import {
   sortScriptureReferencesInBibleOrder,
   type ScriptureReferenceRange,
 } from "./scripture-references";
-import { parseStudyArticle } from "./study-article";
+import { parseStudyArticle, STUDY_ARTICLE_VERSION } from "./study-article";
 import { getPublicSeries, getStudySeries } from "./study-series-repository";
 import { publishedSeriesParts, type SeriesPartKind } from './study-series-core';
 
@@ -238,7 +238,7 @@ const studyRelationIds = `ARRAY(SELECT video_id::text FROM study_videos WHERE st
     ARRAY(SELECT (CASE WHEN study_a_id=s.id THEN study_b_id ELSE study_a_id END)::text
       FROM study_relations WHERE study_a_id=s.id OR study_b_id=s.id ORDER BY sort_order) AS related_studies`;
 
-const loadPublicStudyDetails = cachePublicContent("study-details", async (id: string) => {
+const loadPublicStudyDetails = cachePublicContent(`study-details-${STUDY_ARTICLE_VERSION}`, async (id: string) => {
   const sql = getSql();
   if (!sql) return null;
   const rows = await sql.query(`

@@ -53,7 +53,17 @@ ET
 `, ["Courier"]);
 }
 
-function createTextFixturePdf(content: string, fonts: string[]) {
+export function createLineBreakFixturePdf() {
+  return createTextFixturePdf(`BT /F1 12 Tf 72 740 Td
+(1.) Tj /Span << /ActualText <FEFF200B> >> BDC ( ) Tj EMC
+18 0 Td (Elso sor folytatodik) Tj
+0 -15 Td (a termeszetes tores utan?) Tj /Span << /ActualText <FEFF200B> >> BDC ( ) Tj EMC
+0 -15 Td /F2 12 Tf (J\\341nos 3:16) Tj /F1 12 Tf ( a valasz.) Tj
+-18 -15 Td (2. A masodik elem.) Tj
+ET`, ["Helvetica", "Helvetica-Bold"], "Google Docs Renderer");
+}
+
+function createTextFixturePdf(content: string, fonts: string[], producer?: string) {
   const streamId = 4 + fonts.length;
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
@@ -61,6 +71,7 @@ function createTextFixturePdf(content: string, fonts: string[]) {
     `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << ${fonts.map((_, index) => `/F${index + 1} ${index + 4} 0 R`).join(" ")} >> >> /Contents ${streamId} 0 R >>`,
     ...fonts.map((font) => `<< /Type /Font /Subtype /Type1 /BaseFont /${font} /Encoding /WinAnsiEncoding >>`),
     `<< /Length ${Buffer.byteLength(content)} >>\nstream\n${content}\nendstream`,
+    ...(producer ? [`<< /Producer (${producer}) >>`] : []),
   ];
   let pdf = '%PDF-1.4\n';
   const offsets = [0];
@@ -71,6 +82,6 @@ function createTextFixturePdf(content: string, fonts: string[]) {
   const startXref = Buffer.byteLength(pdf);
   pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
   pdf += offsets.slice(1).map((offset) => `${String(offset).padStart(10, '0')} 00000 n \n`).join('');
-  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${startXref}\n%%EOF`;
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R${producer ? ` /Info ${streamId + 1} 0 R` : ""} >>\nstartxref\n${startXref}\n%%EOF`;
   return Buffer.from(pdf);
 }
