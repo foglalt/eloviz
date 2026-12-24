@@ -22,9 +22,10 @@ export default async function StudyPreviewPage({ params }: { params: Promise<{ s
 
   const preview = await getAdminStudyPreview(studyId, documentId);
   if (!preview) notFound();
-  const { study, status, activeDocumentId, versionNumber } = preview;
+  const { study, status, activeDocumentId, versionNumber, activeVersionNumber } = preview;
   const isSelected = activeDocumentId === documentId.toLowerCase();
   const isPublished = status === "published";
+  const version = `v${versionNumber}`;
 
   return <>
     <SiteHeader />
@@ -32,8 +33,14 @@ export default async function StudyPreviewPage({ params }: { params: Promise<{ s
       <div className="page-shell">
         <div className="study-preview-bar">
           <div>
-            <p><strong>Webes előnézet</strong> · v{versionNumber}</p>
-            <p>{isSelected && isPublished ? "Jelenleg közzétett verzió" : isSelected ? "A vázlathoz kiválasztott verzió" : "Közzétételre még nincs kiválasztva"}</p>
+            <p><strong>Webes előnézet · {version}</strong>{study.pdfFilename ? ` · ${study.pdfFilename}` : ""}</p>
+            {isSelected && isPublished ? <p><strong>Éles PDF.</strong> Ezt látják az olvasók.</p> : null}
+            {isSelected && !isPublished ? <p>A vázlathoz kiválasztott PDF. A tanulmány közzétételekor lesz nyilvános.</p> : null}
+            {!isSelected && isPublished ? (
+              <p>{activeVersionNumber === null ? "" : `Az olvasók jelenleg a v${activeVersionNumber} verziót látják. `}
+                Közzétételkor a {version} lesz az éles PDF.</p>
+            ) : null}
+            {!isSelected && !isPublished ? <p>A {version} a vázlathoz választható. A tanulmány közzététele külön lépés.</p> : null}
           </div>
           <div className="study-preview-bar__actions">
             <Link prefetch={false} className="text-link" href={`/admin/tanulmanyok?edit=${study.id}#pdf-verziok`}>Vissza a PDF-verziókhoz</Link>
@@ -43,7 +50,7 @@ export default async function StudyPreviewPage({ params }: { params: Promise<{ s
                 <input type="hidden" name="documentId" value={documentId} />
                 <input type="hidden" name="expectedDocumentId" value={activeDocumentId ?? ""} />
                 <input type="hidden" name="status" value={status} />
-                <AdminFormSubmit label={isPublished ? "Verzió közzététele" : "PDF kiválasztása a vázlathoz"} />
+                <AdminFormSubmit label={isPublished ? `${version} közzététele` : `${version} kiválasztása a vázlathoz`} />
               </form>
             ) : null}
           </div>

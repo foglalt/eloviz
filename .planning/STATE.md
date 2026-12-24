@@ -3,23 +3,21 @@
 **Project:** Élő Víz
 **Current Phase:** 04
 **Current Phase Name:** Simple Bible Reader
-**Current Plan:** 04-32
-**Total Plans in Phase:** 31
+**Current Plan:** 04-33
+**Total Plans in Phase:** 32
 **Status:** Complete
-**Progress:** 100% (31/31 plans complete)
-**Last Activity:** 2026-12-23
-**Last Activity Description:** Kézi sortörések megőrzése a PDF-es tanulmányokban
+**Progress:** 100% (32/32 plans complete)
+**Last Activity:** 2026-12-24
+**Last Activity Description:** Kompakt téma- és videóválasztók, egyértelmű PDF-verziók
 **Paused At:** Következő termékfeladat
 **Tesztelési döntés (2026-12-16):** Helyi teszt és próbaadat. Éles ellenőrzés csak külön kérésre.
 
 ## Latest Implementation
+- **04-33 · Tanulmányűrlap** — kompakt téma- és videóválasztók, kiemelt éles PDF és verziószámmal jelzett csere. 151 teszt és helyi böngészőpróba. Lásd `phases/04-simple-bible-reader/04-33-SUMMARY.md` és `04-33-VERIFICATION.md`.
 - **04-32 · Kézi sortörések** — Google Docs PDF-ből a listaelemek és bekezdések megtartják a kézi töréseket. A 8. lecke webes változata frissült. Lásd `phases/04-simple-bible-reader/04-32-SUMMARY.md`.
 - **04-31 · Téma hozzáadása a tanulmányűrlapon** — felugró szerkesztő, az új téma azonnal kijelölve, a tanulmány mezői és a PDF megmaradnak. Lásd `phases/04-simple-bible-reader/04-31-SUMMARY.md`.
 - **04-30 · Hírlevél-domain ellenőrzése** — a biztosan hibás cím jelzése az e-mail-mezőnél, Neon- és Resend-hívás nélkül. Lásd `phases/04-simple-bible-reader/04-30-SUMMARY.md`.
-- **04-29 · Oldalgyorsítótár** — tanulmány- és sorozatrészletek az első
-  megnyitástól cache-ben, statikus sorozatlista és Biblia-nyitóoldal.
-  Egy SQL a sorozatkatalógushoz, meleg kérésekhez nulla. Helyben 146 teszt,
-  build és szerkesztési próbák. Lásd `phases/04-simple-bible-reader/04-29-SUMMARY.md`.
+- **04-29 · Oldalgyorsítótár** — a tanulmány- és sorozatrészletek az első megnyitástól cache-ben vannak. Statikus sorozatlista és Biblia-nyitóoldal. Lásd `phases/04-simple-bible-reader/04-29-SUMMARY.md`.
 - **04-28 · Webes tanulmány-előnézet** — belépéshez kötött verziónézet a
   szerkesztőségben. A feltöltött csere külön mentődik, az előnézetből
   hagyható jóvá. 146 teszt, 10 izolált SQL-próba és mobil/asztali
@@ -215,6 +213,6 @@
 
 ## Session
 
-**Last Date:** 2026-12-23
-**Stopped At:** Befejezett 04-32, helyben ellenőrizve
-**Resume File:** 04-simple-bible-reader/04-32-VERIFICATION.md
+**Last Date:** 2026-12-24T15:10:11+01:00
+**Stopped At:** Befejezett 04-33, helyben ellenőrizve
+**Resume File:** 04-simple-bible-reader/04-33-VERIFICATION.md

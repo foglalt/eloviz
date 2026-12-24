@@ -205,8 +205,11 @@ export async function saveStudyAction(_previous: StudySaveState, formData: FormD
       : "A tanulmány mentése nem sikerült. Az adatok és a kiválasztott PDF megmaradtak; próbáld újra." };
   }
   refreshPublicContent({ bibleLinks: true });
+  const pdfPublication = parsed.data.status === "published" && !downgraded
+    ? "Ez a PDF érhető el az olvasóknak."
+    : "A PDF a vázlathoz van kiválasztva.";
   const message = prepared
-    ? `A tanulmány és a PDF mentve. A HTML olvasási nézet elkészült; ${prepared.candidates.length} igehely felismerve.`
+    ? `A tanulmány és a PDF mentve. A HTML olvasási nézet elkészült, ${prepared.candidates.length} igehely felismerve. ${pdfPublication}`
     : downgraded
       ? "Az adatok mentve. Véglegesített PDF nélkül a tanulmány vázlatként maradt."
       : !id ? "A tanulmány vázlata létrejött. PDF-et később is feltölthetsz." : "A tanulmány adatai mentve.";
@@ -278,9 +281,10 @@ export async function uploadStudyPdfAction(formData: FormData) {
   let prepared: PreparedStudyPdf;
   try { prepared = await prepareStudyPdf(file, String(studyRows[0].title)); }
   catch (error) { redirect(destination("/admin/tanulmanyok", "error", error instanceof Error ? error.message : "A PDF feldolgozása nem sikerült.", studyId)); }
+  let selectedForDraft: boolean;
   try {
     const documentId = randomUUID();
-    await persistWithOptionalPdf(prepared, {
+    const results = await persistWithOptionalPdf(prepared, {
       store: (pdf) => storePdf(pdf.buffer, studyId, pdf.filename),
       commit: (stored) => {
         if (!stored) throw new Error("Hiányzó PDF.");
@@ -292,13 +296,17 @@ export async function uploadStudyPdfAction(formData: FormData) {
       remove: removeUnusedPdf,
       onCleanupError: logPdfCleanupError,
     });
+    selectedForDraft = Boolean(results.at(-1)?.length);
   } catch (error) {
     const duplicate = error instanceof Error && error.message.includes("sha256");
     if (!duplicate) console.error("PDF storage or processing failed", { studyId, error: error instanceof Error ? error.message : String(error) });
     redirect(destination("/admin/tanulmanyok", "error", duplicate ? "Ugyanez a PDF már fel van töltve ehhez a tanulmányhoz." : "A PDF feldolgozása nem sikerült.", studyId));
   }
   revalidatePath("/admin/tanulmanyok");
-  redirect(destination("/admin/tanulmanyok", "message", "A PDF-verzió mentve. A webes előnézetet a PDF-verziók között nyithatod meg.", studyId));
+  const message = selectedForDraft
+    ? "A PDF mentve és a vázlathoz kiválasztva. A tanulmány közzétételekor lesz nyilvános."
+    : "A PDF külön verzióként mentve. Az Előnézet és kiválasztás gombbal válthatsz erre a verzióra.";
+  redirect(`${destination("/admin/tanulmanyok", "message", message, studyId)}#pdf-verziok`);
 }
 
 export async function selectStudyPdfAction(formData: FormData) {
@@ -328,8 +336,10 @@ export async function selectStudyPdfAction(formData: FormData) {
 
   if (status === "published") refreshPublicContent({ bibleLinks: true });
   else revalidatePath("/admin/tanulmanyok");
-  redirect(destination("/admin/tanulmanyok", "message",
-    status === "published" ? "A kiválasztott PDF-verzió közzétéve." : "A kiválasztott PDF-verzió a vázlathoz rendelve.", studyId));
+  const message = status === "published"
+    ? "A kiválasztott PDF-verzió közzétéve. Most ezt a PDF-et látják az olvasók."
+    : "A kiválasztott PDF-verzió a vázlathoz rendelve. A tanulmány közzétételekor lesz nyilvános.";
+  redirect(`${destination("/admin/tanulmanyok", "message", message, studyId)}#pdf-verziok`);
 }
 
 export async function deleteStudyDocumentAction(formData: FormData) {

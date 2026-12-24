@@ -313,10 +313,12 @@ export async function getAdminStudyPreview(studyId: string, documentId: string) 
   const rows = await sql.query(`
     SELECT s.id::text, s.slug, s.title, s.summary, s.status, s.published_document_id::text,
       d.id::text AS document_id, d.original_filename, d.version_number, d.article_content,
+      active_pdf.version_number AS active_version_number,
       ${studyTopics} AS topics, ${studyReferences} AS references, ${studyRelationIds},
       series.slug AS series_slug, part.position, part.kind
     FROM studies s
     JOIN study_documents d ON d.study_id=s.id AND d.id=$2
+    LEFT JOIN study_documents active_pdf ON active_pdf.id=s.published_document_id AND active_pdf.study_id=s.id
     LEFT JOIN study_series_parts part ON part.study_id=s.id
     LEFT JOIN study_series series ON series.id=part.series_id AND series.status='published'
     WHERE s.id=$1 AND d.extraction_status='complete'`, [studyId, documentId]);
@@ -349,7 +351,11 @@ export async function getAdminStudyPreview(studyId: string, documentId: string) 
       ]),
     } : null,
   };
-  return { study: detail, status, activeDocumentId, versionNumber: Number(row.version_number) };
+  return {
+    study: detail, status, activeDocumentId,
+    versionNumber: Number(row.version_number),
+    activeVersionNumber: row.active_version_number == null ? null : Number(row.active_version_number),
+  };
 }
 
 export const getVideoBySlug = cache(async (slug: string): Promise<VideoDetail | null> => {
@@ -465,7 +471,7 @@ async function listSimpleAdminIndex(
   };
 }
 
-async function listAdminOptions(table: "topics" | "studies" | "videos"): Promise<AdminStudyOption[]> {
+async function listAdminOptions(table: "topics" | "studies"): Promise<AdminStudyOption[]> {
   const sql = getSql();
   if (!sql) return [];
   const rows = await sql.query(`SELECT id::text, title, status FROM ${table} ORDER BY sort_order, title`);
@@ -672,6 +678,16 @@ export async function getAdminVideo(id: string): Promise<AdminVideo | null> {
     : null;
 }
 
-export function listAdminVideoOptions() {
-  return listAdminOptions("videos");
+export async function listAdminVideoOptions() {
+  const sql = getSql();
+  if (!sql) return [];
+  const rows = await sql.query(`
+    SELECT id::text, title, youtube_id, channel_name
+    FROM videos ORDER BY sort_order, title`);
+  return (rows as Row[]).map((row) => ({
+    id: String(row.id),
+    label: String(row.title),
+    channelName: row.channel_name ? String(row.channel_name) : null,
+    thumbnailUrl: `https://i.ytimg.com/vi/${row.youtube_id}/mqdefault.jpg`,
+  }));
 }

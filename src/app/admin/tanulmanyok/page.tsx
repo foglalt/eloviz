@@ -7,7 +7,7 @@ import { AdminDeletePanel } from "@/components/admin-delete-panel";
 import { AdminEditorPanel } from "@/components/admin-editor-panel";
 import { AdminStudyForm, AdminStudyTitleAndPdf } from "@/components/admin-study-form";
 import { AdminFormSubmit } from "@/components/admin-form-submit";
-import { AdminRelationPicker } from "@/components/admin-relation-picker";
+import { AdminStudyRelationPicker } from "@/components/admin-study-relation-picker";
 import { AdminStudySeriesFields } from "@/components/admin-study-series-fields";
 import { AdminStudyTopicsPicker } from "@/components/admin-study-topics-picker";
 import { getSeriesDefaultTopicIds, listAdminSeries } from "@/lib/study-series-repository";
@@ -53,12 +53,17 @@ export default async function AdminStudiesPage({ searchParams }: Props) {
   const newSeries = !selected ? series.find((item) => item.id === query.series) : undefined;
   const newKind = query.kind === 'supplement' ? 'supplement' : 'lesson';
   const defaultTopicIds = newSeries ? await getSeriesDefaultTopicIds(newSeries.id, newKind) : [];
+  const documents = selected?.documents ?? [];
+  const activePdf = documents.find(({ id }) => id === selected?.publishedDocumentId);
+  const pdfVersions = activePdf
+    ? [activePdf, ...documents.filter(({ id }) => id !== activePdf.id)]
+    : documents;
   const indexItems = studyIndex.items.map((study) => {
     const documentState = study.documentCount === 0
       ? "nincs PDF"
       : study.hasPublishedDocument
-        ? "véglegesítve"
-          : "PDF kiválasztásra vár";
+        ? study.status === "published" ? "éles PDF" : "PDF a vázlathoz kiválasztva"
+        : "PDF kiválasztásra vár";
 
     return {
       id: study.id,
@@ -74,7 +79,7 @@ export default async function AdminStudiesPage({ searchParams }: Props) {
       title="Tanulmányok"
       message={query.message}
       error={query.error}
-      successKey={selected ? `${selected.id}:${selected.updatedAt}` : undefined}
+      successKey={selected ? `${selected.id}:${selected.updatedAt}:${documents[0]?.id ?? ""}:${documents.length}` : undefined}
       index={(
         <AdminContentIndex
           basePath="/admin/tanulmanyok"
@@ -103,7 +108,9 @@ export default async function AdminStudiesPage({ searchParams }: Props) {
             record={selected}
             showTitle={Boolean(selected)}
             featuredLabel="Kiemelt tanulmány"
-            statusHelp="Kiválasztott PDF nélkül a tanulmány mentéskor vázlat marad."
+            statusHelp={activePdf
+              ? `Publikált állapotban a v${activePdf.versionNumber} PDF-et látják az olvasók.`
+              : "Kiválasztott PDF nélkül a tanulmány mentéskor vázlat marad."}
           >
             {!selected ? <AdminStudyTitleAndPdf /> : null}
             <div className="field field--full">
@@ -117,51 +124,14 @@ export default async function AdminStudiesPage({ searchParams }: Props) {
               initialKind={selected?.seriesKind ?? newKind}
             />
             {(selected?.relatedStudyIds ?? []).map((id) => <input key={id} type="hidden" name="relatedStudyIds" value={id} />)}
-            <div className="relation-fields field--full">
-              <fieldset className="field relation-field">
-                <legend>
-                  Témák
-                  <span className="relation-info">
-                    <button
-                      type="button"
-                      className="relation-info__button"
-                      aria-label="Információ a témák kiválasztásáról"
-                      aria-describedby="study-topics-help"
-                    >
-                      i
-                    </button>
-                    <span
-                      id="study-topics-help"
-                      className="relation-info__tooltip"
-                      role="tooltip"
-                    >
-                      Üresen hagyva az Egyéb témakörbe kerül.
-                    </span>
-                  </span>
-                </legend>
-                <AdminStudyTopicsPicker
-                  options={topics.map((topic) => ({
-                    id: topic.id,
-                    label: topic.title,
-                  }))}
-                  selectedIds={selected?.topics.map((item) => item.id) ?? defaultTopicIds}
-                />
-              </fieldset>
-              <fieldset className="field relation-field">
-                <legend>Kapcsolódó videók</legend>
-                <AdminRelationPicker
-                  key={`videos-${selected?.id ?? "new"}`}
-                  name="relatedVideoIds"
-                  options={videos.map((video) => ({
-                    id: video.id,
-                    label: video.title,
-                  }))}
-                  selectedIds={selected?.relatedVideoIds}
-                  searchLabel="Videók szűrése"
-                  emptyLabel="Nincs ilyen videó."
-                />
-              </fieldset>
-            </div>
+            <section className="study-relations field--full" aria-labelledby="study-relations-heading">
+              <h3 id="study-relations-heading">Kapcsolódó tartalmak</h3>
+              <AdminStudyTopicsPicker
+                options={topics.map(({ id, title }) => ({ id, label: title }))}
+                selectedIds={selected?.topics.map(({ id }) => id) ?? defaultTopicIds}
+              />
+              <AdminStudyRelationPicker kind="videos" options={videos} selectedIds={selected?.relatedVideoIds} />
+            </section>
           </AdminContentFormFields>
           <div className="form-actions field--full">
             <AdminFormSubmit label={selected ? "Adatok mentése" : "Tanulmány létrehozása"} pendingLabel="Tanulmány mentése és feldolgozása…" enableSaveShortcut />
@@ -171,42 +141,58 @@ export default async function AdminStudiesPage({ searchParams }: Props) {
       </AdminEditorPanel>
 
       {selected ? (
-        <section className="admin-panel" id="pdf-verziok">
+        <section className="admin-panel" id="pdf-verziok" aria-labelledby="study-pdfs-heading">
           <div className="admin-panel__heading">
-            <div><p className="eyebrow">PDF-verziók</p><h2>PDF feltöltése</h2></div>
-            <span>Legfeljebb 12 MB</span>
+            <h2 id="study-pdfs-heading">PDF-verziók</h2>
           </div>
-          {selected.status === "published" ? <p>Az új PDF külön verzióként mentődik. A cserét a webes előnézetből teheted közzé.</p> : null}
+          <p className="pdf-version-help">
+            {selected.status === "published"
+              ? "A feltöltés külön verziót ment. Az éles PDF-et a kiválasztott verzió előnézetéből cserélheted le."
+              : activePdf
+                ? "A megjelölt PDF akkor lesz nyilvános, ha a tanulmányt Publikált állapotban mented. Másik PDF-et az előnézetből választhatsz ki."
+                : "A tanulmány vázlat. A következő feltöltés PDF-et rendel hozzá, vagy kiválaszthatsz egy már feltöltött verziót az előnézetéből."}
+          </p>
           <form action={uploadStudyPdfAction} className="upload-form">
             <input type="hidden" name="studyId" value={selected.id} />
-            <input name="pdf" type="file" accept="application/pdf,.pdf" required />
+            <div className="field pdf-version-upload">
+              <label htmlFor="study-version-file">Új PDF-fájl <small>(legfeljebb 12 MB)</small></label>
+              <input id="study-version-file" name="pdf" type="file" accept="application/pdf,.pdf" required />
+            </div>
             <AdminFormSubmit
-              label="Feltöltés és feldolgozás"
+              label="PDF-verzió feltöltése"
               pendingLabel="A PDF feltöltése és feldolgozása…"
               className="button"
             />
           </form>
-          {selected.documents.length > 0 ? (
-            <ol className="document-history">
-              {selected.documents.map((document) => {
-                const isPublishedDocument = selected.publishedDocumentId === document.id;
+          {pdfVersions.length > 0 ? (
+            <ul className="document-history" aria-label="Feltöltött PDF-verziók">
+              {pdfVersions.map((document) => {
+                const isActive = activePdf?.id === document.id;
+                const isLive = isActive && selected.status === "published";
+                const version = `v${document.versionNumber}`;
                 return (
-                  <li key={document.id}>
+                  <li key={document.id} className={isActive ? "document-history__active" : undefined}>
                     <div className="document-history__meta">
-                      <strong>v{document.versionNumber} · {document.originalFilename}</strong>
+                      <div className="document-history__title">
+                        <strong>{version} · {document.originalFilename}</strong>
+                        <span className={isLive ? "pdf-version-status pdf-version-status--live" : "pdf-version-status"}>
+                          {isLive ? "Éles PDF" : isActive ? "Vázlathoz kiválasztva" : "Mentett verzió"}
+                        </span>
+                      </div>
                       <span>
                         {Math.round(document.byteSize / 1024)} kB ·{" "}
                         {document.extractionStatus === "complete"
                           ? `${document.candidates.length} igehely${document.articleAvailable ? " · HTML nézet elkészült" : ""}`
                           : "feldolgozás sikertelen"}
-                        {isPublishedDocument ? selected.status === "published" ? " · közzétett verzió" : " · kiválasztva a vázlathoz" : " · külön verzió"}
                       </span>
                     </div>
                     <div className="document-history__actions">
-                      {document.extractionStatus === "complete" ? <Link className="document-link" prefetch={false}
-                        href={`/admin/tanulmanyok/elonezet/${selected.id}/${document.id}`} target="_blank" rel="noopener noreferrer">
-                        Webes előnézet ↗
-                      </Link> : null}
+                      {document.extractionStatus === "complete" ? (
+                        <Link className="document-link" prefetch={false}
+                          href={`/admin/tanulmanyok/elonezet/${selected.id}/${document.id}`} target="_blank" rel="noopener noreferrer">
+                          {isActive ? `Webes előnézet (${version})` : `Előnézet és kiválasztás (${version})`} ↗
+                        </Link>
+                      ) : null}
                       <Link
                         className="document-link"
                         prefetch={false}
@@ -214,11 +200,11 @@ export default async function AdminStudiesPage({ searchParams }: Props) {
                         target="_blank"
                         rel="noreferrer"
                       >
-                        Nyomtatás ↗
+                        Nyomtatás ({version}) ↗
                       </Link>
-                      {isPublishedDocument && selected.status === "published" ? (
+                      {isLive ? (
                         <small className="document-protected">
-                          Eltávolításkor a tanulmány automatikusan vázlatra kerül.
+                          Az éles PDF eltávolításakor a tanulmány vázlatra kerül.
                         </small>
                       ) : null}
                       <form action={deleteStudyDocumentAction} className="document-delete">
@@ -235,7 +221,7 @@ export default async function AdminStudiesPage({ searchParams }: Props) {
                   </li>
                 );
               })}
-            </ol>
+            </ul>
           ) : null}
         </section>
       ) : null}
