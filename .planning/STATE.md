@@ -3,16 +3,17 @@
 **Project:** Élő Víz
 **Current Phase:** 04
 **Current Phase Name:** Simple Bible Reader
-**Current Plan:** 04-33
-**Total Plans in Phase:** 32
+**Current Plan:** 04-34
+**Total Plans in Phase:** 33
 **Status:** Complete
-**Progress:** 100% (32/32 plans complete)
-**Last Activity:** 2026-12-24
-**Last Activity Description:** Kompakt téma- és videóválasztók, egyértelmű PDF-verziók
+**Progress:** 100% (33/33 plans complete)
+**Last Activity:** 2026-12-25
+**Last Activity Description:** Next.js 16.5.3 a Nunito buildhibájának javításához
 **Paused At:** Következő termékfeladat
 **Tesztelési döntés (2026-12-16):** Helyi teszt és próbaadat. Éles ellenőrzés csak külön kérésre.
 
 ## Latest Implementation
+- **04-34 · Next.js 16.5.3** — a régi verzióval reprodukált Google Fonts buildhiba a frissítéssel megszűnt. 151 teszt és helyi böngészőpróba. Lásd `phases/04-simple-bible-reader/04-34-SUMMARY.md` és `04-34-VERIFICATION.md`.
 - **04-33 · Tanulmányűrlap** — kompakt téma- és videóválasztók, kiemelt éles PDF és verziószámmal jelzett csere. 151 teszt és helyi böngészőpróba. Lásd `phases/04-simple-bible-reader/04-33-SUMMARY.md` és `04-33-VERIFICATION.md`.
 - **04-32 · Kézi sortörések** — Google Docs PDF-ből a listaelemek és bekezdések megtartják a kézi töréseket. A 8. lecke webes változata frissült. Lásd `phases/04-simple-bible-reader/04-32-SUMMARY.md`.
 - **04-31 · Téma hozzáadása a tanulmányűrlapon** — felugró szerkesztő, az új téma azonnal kijelölve, a tanulmány mezői és a PDF megmaradnak. Lásd `phases/04-simple-bible-reader/04-31-SUMMARY.md`.
@@ -213,6 +214,6 @@
 
 ## Session
 
-**Last Date:** 2026-12-24T15:10:11+01:00
-**Stopped At:** Befejezett 04-33, helyben ellenőrizve
-**Resume File:** 04-simple-bible-reader/04-33-VERIFICATION.md
+**Last Date:** 2026-12-25T10:35:19+01:00
+**Stopped At:** Befejezett 04-34, helyben ellenőrizve
+**Resume File:** 04-simple-bible-reader/04-34-VERIFICATION.md
