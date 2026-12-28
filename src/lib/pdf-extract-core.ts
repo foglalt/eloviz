@@ -31,7 +31,6 @@ type PdfTextItem = {
   fontName?: string;
   boldRanges?: BoldRange[];
   spoilerRanges?: BoldRange[];
-  breakAfter?: boolean;
 };
 
 function isPdfTextItem(value: unknown): value is PdfTextItem {
@@ -42,32 +41,6 @@ function isPdfTextItem(value: unknown): value is PdfTextItem {
     && "transform" in value
     && Array.isArray((value as PdfTextItem).transform),
   );
-}
-
-function articleTextItems(items: unknown[], googleDocs: boolean) {
-  if (!googleDocs) return items.filter(isPdfTextItem);
-
-  const result: PdfTextItem[] = [];
-  let previous: PdfTextItem | undefined;
-  let markedSpace = false;
-  for (const item of items) {
-    if (isPdfTextItem(item)) {
-      const current = { ...item };
-      if (current.str.trim()) {
-        if (markedSpace && previous && previous.transform[5] - item.transform[5] > Math.max(1.5, previous.height * 0.2)) {
-          previous.breakAfter = true;
-        }
-        markedSpace = false;
-        previous = current;
-      }
-      result.push(current);
-    } else if (item && typeof item === "object" && "type" in item && item.type === "beginMarkedContentProps") {
-      // Google Docs paints a zero-width ActualText Span at manual breaks and
-      // after list labels. Only the marker followed by a new baseline is a break.
-      markedSpace = "tag" in item && item.tag === "Span" && "id" in item && item.id === null;
-    }
-  }
-  return result;
 }
 
 function joinLineItems(items: PdfTextItem[]) {
@@ -113,7 +86,6 @@ function groupPageLines(
     x: Math.min(...group.map((item) => item.transform[4])),
     y: medianNumber(group.map((item) => item.transform[5])),
     fontSize: Math.max(...group.map((item) => item.height || Math.abs(item.transform[3]) || 1)),
-    ...(group.some((item) => item.breakAfter) ? { breakAfter: true } : {}),
     ...cleanEmphasizedText(joinLineItems(group), false),
   })).filter((line) => line.text);
 }
@@ -163,15 +135,10 @@ export async function extractPdfDocument(
   const articlePages: PdfArticleLine[][] = [];
 
   try {
-    const metadata = await document.getMetadata().catch(() => undefined);
-    const producer = (metadata?.info as { Producer?: unknown } | undefined)?.Producer;
-    const googleDocs = typeof producer === "string" && /\bGoogle Docs Renderer\b/i.test(producer);
     for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
       const page = await document.getPage(pageNumber);
-      const [textContent, operators, annotations] = await Promise.all([
-        page.getTextContent({ includeMarkedContent: googleDocs }), page.getOperatorList(), page.getAnnotations(),
-      ]);
-      const coloredItems = attachTextColors(articleTextItems(textContent.items, googleDocs), extractTextColors(operators, pdfjs.OPS));
+      const [textContent, operators, annotations] = await Promise.all([page.getTextContent(), page.getOperatorList(), page.getAnnotations()]);
+      const coloredItems = attachTextColors(textContent.items.filter(isPdfTextItem) as PdfTextItem[], extractTextColors(operators, pdfjs.OPS));
       const fonts = new Map([...new Set(coloredItems.map((item) => item.fontName).filter((name): name is string => Boolean(name)))]
         .filter((name) => page.commonObjs.has(name)).map((name) => [name, page.commonObjs.get(name)]));
       const textItems = attachTextFontWeight(attachTextSpoilers(coloredItems, extractPdfUnderlines(operators, pdfjs.OPS, annotations)), fonts);

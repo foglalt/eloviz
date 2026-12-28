@@ -1,8 +1,9 @@
 import { detectScriptureReferences } from "./scripture-references.ts";
 import { findStudyFootnoteMarkers, studyFootnoteMarker, type StudyFootnote } from "./study-footnotes.ts";
+import { findPdfTitle, withoutLessonNumber } from "./pdf-title.ts";
 import { cleanEmphasizedText, concatEmphasizedText, sliceEmphasizedText, validBoldRanges, type BoldRange, type EmphasizedText } from "./text-emphasis.ts";
 
-export const STUDY_ARTICLE_VERSION = "pdf-layout-v9";
+export const STUDY_ARTICLE_VERSION = "pdf-layout-v10";
 
 export type StudyArticleBlock =
   | ({ type: "heading"; level: 2 | 3 } & EmphasizedText)
@@ -23,7 +24,6 @@ export type PdfArticleLine = {
   y: number;
   fontSize: number;
   text: string;
-  breakAfter?: boolean;
   boldRanges?: BoldRange[];
   spoilerRanges?: BoldRange[];
 };
@@ -78,11 +78,11 @@ function looksLikeScriptureExcerpt(value: string) {
 }
 
 function listItem(value: string) {
-  const unordered = value.match(/^[•●▪◦*–-]\s+(\S[\s\S]*)$/u);
-  if (unordered) return { ordered: false, text: unordered[1] };
-  const ordered = value.match(/^(\d+)([.)])\s+(\S[\s\S]*)$/u);
+  const unordered = value.match(/^[•●▪◦*–-]\s+(.+)$/u);
+  if (unordered) return { ordered: false, text: cleanText(unordered[1]) };
+  const ordered = value.match(/^(\d+)([.)])\s+(.+)$/u);
   if (!ordered || !Number.isSafeInteger(Number(ordered[1])) || Number(ordered[1]) > 1_000_000_000) return null;
-  return { ordered: true, number: Number(ordered[1]), delimiter: ordered[2], text: ordered[3] };
+  return { ordered: true, number: Number(ordered[1]), delimiter: ordered[2], text: cleanText(ordered[3]) };
 }
 
 function joinLines(lines: readonly PdfArticleLine[]) {
@@ -96,18 +96,6 @@ function joinFormattedLines(lines: readonly PdfArticleLine[]): EmphasizedText {
     if (/[-‐]$/u.test(result.text) && /^\p{Ll}/u.test(value.text)) return concatEmphasizedText(sliceEmphasizedText(result, 0, result.text.length - 1), value);
     return concatEmphasizedText(result, { text: " " }, value);
   }, { text: "" }));
-}
-
-function joinArticleLines(lines: readonly PdfArticleLine[]): EmphasizedText {
-  const chunks: EmphasizedText[] = [];
-  let start = 0;
-  for (let i = 1; i < lines.length; i += 1) {
-    const previous = lines[i - 1];
-    if (!previous.breakAfter || previous.pageNumber !== lines[i].pageNumber) continue;
-    chunks.push(joinFormattedLines(lines.slice(start, i)), { text: "\n" });
-    start = i;
-  }
-  return concatEmphasizedText(...chunks, joinFormattedLines(lines.slice(start)));
 }
 
 function removePrintedAnswerRule(line: PdfArticleLine) {
@@ -140,7 +128,7 @@ function collectFootnotes(pages: PdfArticleLine[][]) {
   if (definitions.size === 0) return { pages };
 
   const bodyMarkers = new Set(lines.slice(0, heading).flatMap((line) => findStudyFootnoteMarkers(line.text).map(({ marker }) => marker)));
-  const footnotes = [...definitions].map(([marker, noteLines]) => ({ marker, text: joinArticleLines(noteLines).text }));
+  const footnotes = [...definitions].map(([marker, noteLines]) => ({ marker, text: joinLines(noteLines) }));
   // Ordinary sections called "Megjegyzések", including unpaired or ambiguous
   // definitions, should remain readable in the article.
   if (!footnotes.every(({ marker, text }) => bodyMarkers.has(marker) && validText(text))) return { pages };
@@ -202,7 +190,6 @@ function buildPageBlocks(lines: readonly PdfArticleLine[], bodyFontSize: number)
     const startsListItem = Boolean(listItem(cleanText(line.text)));
     const isolatedBeforeReference = Boolean(
       next
-      && !line.breakAfter
       && !endsSentence(line.text)
       && cleanText(line.text).length <= 180
       && looksLikeScriptureExcerpt(next.text),
@@ -216,7 +203,7 @@ function buildPageBlocks(lines: readonly PdfArticleLine[], bodyFontSize: number)
       gapBefore >= paragraphGap
       || largeHeading
       || startsListItem
-      || (startsReference && !previous?.breakAfter && !listItem(bufferedText))
+      || (startsReference && !listItem(bufferedText))
       || isolatedStartsNewBlock
     );
 
@@ -244,6 +231,7 @@ function markSubheadings(blocks: RawBlock[], bodyFontSize: number) {
       : Number.POSITIVE_INFINITY;
     const likelySubheading = !block.largeHeading
       && !block.reference
+      && !listItem(block.text)
       && !listItem(block.text)
       && lineCount <= 2
       && block.text.length <= 180
@@ -301,7 +289,7 @@ function combineLists(blocks: StudyArticleBlock[]) {
     }
 
     const previous = combined.at(-1);
-    const itemFormatting = sliceEmphasizedText(block, block.text.length - item.text.length);
+    const itemFormatting = cleanEmphasizedText(sliceEmphasizedText(block, block.text.length - item.text.length));
     const continuesNumbering = !item.ordered || (item.number === (lastNumber ?? -1) + 1 && item.delimiter === lastDelimiter);
     if (previous?.type === "list" && previous.ordered === item.ordered && continuesNumbering) {
       if (itemFormatting.boldRanges && !previous.itemBoldRanges) previous.itemBoldRanges = previous.items.map(() => []);
@@ -326,9 +314,10 @@ export function buildStudyArticle(
   inputPages: readonly PdfArticleLine[][],
   documentTitle?: string,
 ): StudyArticle {
-  const sortedPages = removeRepeatedPageFurniture(inputPages).map((lines) =>
+  const titleLines = new Set(findPdfTitle(inputPages[0] ?? [], documentTitle)?.lines);
+  const sortedPages = removeRepeatedPageFurniture(inputPages).map((lines, index) =>
     // Keep cloze blanks inside sentences while omitting printed answer rules.
-    lines.flatMap(removePrintedAnswerRule).toSorted((left, right) => (
+    (index === 0 ? lines.filter((line) => !titleLines.has(line)) : lines).flatMap(removePrintedAnswerRule).toSorted((left, right) => (
       right.y - left.y || left.x - right.x
     )),
   );
@@ -337,16 +326,13 @@ export function buildStudyArticle(
   const rawBlocks = pages.flatMap((lines) => buildPageBlocks(lines, bodyFontSize));
   const markedBlocks = markSubheadings(rawBlocks, bodyFontSize);
   const mergedBlocks = mergePageContinuations(markedBlocks);
-  const comparableTitle = documentTitle ? normalizeComparable(documentTitle) : "";
+  const comparableTitle = !titleLines.size && documentTitle ? normalizeComparable(withoutLessonNumber(documentTitle)) : "";
 
   const blocks = mergedBlocks.flatMap<StudyArticleBlock>((block, index) => {
     if (!block.text) return [];
-    const isDocumentTitle = index === 0 && (
-      block.fontSize >= bodyFontSize * 1.7
-      || (comparableTitle && normalizeComparable(block.text) === comparableTitle)
-    );
+    const isDocumentTitle = index === 0 && comparableTitle && normalizeComparable(withoutLessonNumber(block.text)) === comparableTitle;
     if (isDocumentTitle) return [];
-    const value = joinArticleLines(block.lines);
+    const value = joinFormattedLines(block.lines);
     if (block.largeHeading) return [{ type: "heading", level: 2, ...value }];
     if (block.likelySubheading) return [{ type: "heading", level: 3, ...value }];
     if (block.reference) return [{ type: "scripture", ...value }];

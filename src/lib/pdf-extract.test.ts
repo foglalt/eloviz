@@ -13,13 +13,13 @@ test("reads a real PDF heading for the title suggestion without requiring a full
   assert.equal(await extractPdfTitle(createColorFixturePdf()), null);
 });
 
-test("keeps Google Docs manual line breaks inside a numbered item, but joins wrapped text", async () => {
+test("ignores Google Docs line breaks inside a numbered item and retains its formatted text", async () => {
   const { article, pages } = await extractPdfDocument(createLineBreakFixturePdf());
   const [list] = article.blocks;
   assert.equal(article.blocks.length, 1);
   assert.equal(list.type, "list");
   if (list.type !== "list") return;
-  assert.deepEqual(list.items, ["Elso sor folytatodik a termeszetes tores utan?\nJános 3:16 a valasz.", "A masodik elem."]);
+  assert.deepEqual(list.items, ["Elso sor folytatodik a termeszetes tores utan? János 3:16 a valasz.", "A masodik elem."]);
   assert.deepEqual(list.itemBoldRanges?.[0].map(({ start, end }) => list.items[0].slice(start, end)), ["János 3:16"]);
   assert.equal(pages[0].includes("\n"), false);
   assert.deepEqual(detectScriptureReferences(pages).map((reference) => reference.osisStart), ["John.3.16"]);

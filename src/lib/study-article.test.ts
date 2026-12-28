@@ -116,6 +116,31 @@ test("groups consecutive PDF list items into one semantic list", () => {
   }]);
 });
 
+test("omits all recognized PDF title lines even when the editor uses a different title", () => {
+  const article = buildStudyArticle([[
+    line(1, 770, "A sorozat fejléce", 9),
+    line(1, 735, "10. Lecke – Egy hosszú cím", 16),
+    line(1, 716, "a következő sorban", 16),
+    line(1, 674, "Első fejezet", 14),
+    line(1, 636, "A tanulmány szövege megmarad."),
+    line(1, 620, "A következő sor is megmarad."),
+    line(1, 604, "A bekezdés utolsó sora."),
+  ]], "Átírt cím");
+  assert.ok(article.blocks.some((block) => block.type === "heading" && block.text === "Első fejezet"));
+  assert.ok(article.blocks.every((block) => !("text" in block && /hosszú cím|következő sorban/.test(block.text))));
+});
+
+test("keeps two successive questions with the same list number in a single item", () => {
+  const article = buildStudyArticle([[
+    line(1, 700, "1. Van erre magyarázat? Igen."),
+    { ...line(1, 685, "Melyikre nincs, és miért?"), x: 90 },
+    line(1, 660, "2. Következő kérdés?"),
+  ]]);
+  assert.deepEqual(article.blocks, [{ type: "list", ordered: true, items: [
+    "Van erre magyarázat? Igen. Melyikre nincs, és miért?", "Következő kérdés?",
+  ] }]);
+});
+
 test("keeps wrapped subheadings and Scripture excerpts together", () => {
   const article = buildStudyArticle([[
     line(1, 700, "A vér a megfelelő helyre hintve is, mert a meghintésnek vére"),
